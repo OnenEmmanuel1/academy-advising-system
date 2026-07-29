@@ -1,0 +1,64 @@
+<%- include('../partials/head', { title: 'Course Catalogue' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-student', { activePage: 'courses' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-student') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Course Catalogue</h1>
+        <p class="advs-p">Browse all computer science and mathematics courses, credit units, levels, and prerequisite requirements.</p>
+      </div>
+      
+      <div class="advs-card">
+        <div class="advs-card-header">
+          <h2 class="advs-card-title">All Catalogued Courses</h2>
+          <i class="fa-solid fa-list-check text-muted"></i>
+        </div>
+
+        <div class="advs-table-container">
+          <table class="advs-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Title</th>
+                <th>Units</th>
+                <th>Level</th>
+                <th>Semester</th>
+                <th>Classification</th>
+                <th>Prerequisites</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% courses.forEach(course => { %>
+                <tr>
+                  <td><strong><%= course.code %></strong></td>
+                  <td><%= course.title %></td>
+                  <td><%= course.credit_units %> CU</td>
+                  <td><%= course.level %>L</td>
+                  <td class="text-capitalize"><%= course.semester %></td>
+                  <td>
+                    <span class="advs-badge advs-badge-<%= course.is_core ? 'success' : 'neutral' %>">
+                      <%= course.is_core ? 'Compulsory Core' : 'Elective' %>
+                    </span>
+                  </td>
+                  <td>
+                    <% if (course.prerequisites_list) { %>
+                      <span class="text-secondary"><%= course.prerequisites_list %></span>
+                    <% } else { %>
+                      <span class="text-muted advs-small">None</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+    
+    <%- include('../partials/footer') %>
+  </div>
+</div>

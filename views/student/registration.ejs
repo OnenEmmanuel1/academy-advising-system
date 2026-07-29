@@ -1,0 +1,251 @@
+<%- include('../partials/head', { title: 'Semester Registration' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-student', { activePage: 'registration' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-student') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Semester Course Registration</h1>
+        <p class="advs-p">Select courses to register for the current semester. System automatically validates prerequisites and credit load constraints.</p>
+      </div>
+
+      <% if (!activeSemester) { %>
+        <div class="advs-card text-center p-5">
+          <i class="fa-solid fa-lock text-danger mb-4" style="font-size: 3rem;"></i>
+          <h2 class="advs-h3">Registration Window Closed</h2>
+          <p class="advs-p text-muted max-w-lg mx-auto">The Computer Science department course registration portal is currently closed. Please contact your academic advisor if you think this is in error.</p>
+        </div>
+      <% } else { %>
+        
+        <div class="row">
+          <!-- Left side: Catalogue selector -->
+          <div class="col-lg-8">
+            <div class="advs-card">
+              <div class="advs-card-header">
+                <div>
+                  <h2 class="advs-card-title">Select Courses (<%= activeSemester.semester %> Semester)</h2>
+                  <span class="advs-small text-muted">Offered for your Level and Semester. Prereqs are checked on submit.</span>
+                </div>
+                <span class="advs-badge advs-badge-info">Active: <%= activeSemester.academic_year %></span>
+              </div>
+
+              <div class="advs-registration-grid">
+                <% courses.forEach(course => { %>
+                  <% 
+                    const isCompleted = completedIds.has(course.id);
+                    const isEnrolled = enrolledIds.includes(course.id);
+                  %>
+                  <div class="advs-reg-course-card <%= isCompleted ? 'disabled' : '' %> <%= isEnrolled ? 'selected' : '' %>" 
+                       data-course-id="<%= course.id %>" 
+                       data-credits="<%= course.credit_units %>"
+                       data-completed="<%= isCompleted %>"
+                       onclick="toggleCourseSelection(this)">
+                    
+                    <div class="d-flex align-items-center gap-3">
+                      <input type="checkbox" class="advs-reg-course-checkbox" 
+                             <%= isCompleted ? 'disabled' : '' %> 
+                             <%= isEnrolled ? 'checked' : '' %>
+                             onclick="event.stopPropagation(); handleCheckboxClick(this);">
+                      <div>
+                        <strong><%= course.code %></strong> - <%= course.title %>
+                        <div class="advs-small mt-1">
+                          <span class="advs-badge advs-badge-<%= course.is_core ? 'success' : 'neutral' %> advs-btn-sm py-0.5">
+                            <%= course.is_core ? 'Core' : 'Elective' %>
+                          </span>
+                          <span class="ms-2">Prerequisites: <%= course.prerequisites_list || 'None' %></span>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div class="text-end">
+                      <span class="advs-h4"><%= course.credit_units %> CU</span>
+                      <% if (isCompleted) { %>
+                        <div class="advs-small text-success mt-1"><i class="fa-solid fa-circle-check"></i> Passed</div>
+                      <% } else if (isEnrolled) { %>
+                        <div class="advs-small text-primary mt-1"><i class="fa-solid fa-clock"></i> Selected</div>
+                      <% } %>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right side: Validation Status Summary -->
+          <div class="col-lg-4">
+            <div class="advs-card sticky-top" style="top: 90px; z-index: 10;">
+              <div class="advs-card-header">
+                <h2 class="advs-card-title">Registration Summary</h2>
+                <i class="fa-solid fa-calculator text-muted"></i>
+              </div>
+
+              <div id="validationAlert" class="advs-alert advs-alert-danger d-none">
+                <i class="fa-solid fa-triangle-exclamation mt-0.5"></i>
+                <div id="validationMessage">Prerequisite check failed.</div>
+              </div>
+
+              <div class="advs-profile-grid mt-0 mb-4">
+                <div class="advs-profile-item">
+                  <div class="advs-profile-item-label">Total Credit Units Selected</div>
+                  <div id="creditSum" class="advs-metric-value text-primary mt-2">0</div>
+                  <div class="advs-small text-muted mt-1">Allowed Range: 9 - 24 CU</div>
+                </div>
+              </div>
+
+              <!-- Credit validation tracker visual -->
+              <div class="mb-4">
+                <div class="d-flex justify-content-between mb-1">
+                  <span class="advs-small">Credit Limit Validation</span>
+                  <span id="limitText" class="advs-small text-danger fw-bold">Below Minimum</span>
+                </div>
+                <div class="advs-progress-track">
+                  <div id="creditProgress" class="advs-progress-fill" style="width: 0%; background-color: var(--advs-danger);"></div>
+                </div>
+              </div>
+
+              <button id="submitBtn" onclick="submitRegistration()" class="advs-btn advs-btn-primary w-100 py-3">
+                <i class="fa-solid fa-file-shield"></i> Validate & Register Courses
+              </button>
+            </div>
+          </div>
+        </div>
+
+      <% } %>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<script>
+  let selectedCourseIds = [];
+  let totalCredits = 0;
+
+  // Initialize selected courses on page load
+  document.addEventListener('DOMContentLoaded', () => {
+    const activeCards = document.querySelectorAll('.advs-reg-course-card.selected');
+    activeCards.forEach(card => {
+      const courseId = parseInt(card.getAttribute('data-course-id'));
+      const credits = parseInt(card.getAttribute('data-credits'));
+      selectedCourseIds.push(courseId);
+      totalCredits += credits;
+    });
+    updateSummary();
+  });
+
+  function toggleCourseSelection(card) {
+    if (card.getAttribute('data-completed') === 'true') return;
+    
+    const checkbox = card.querySelector('.advs-reg-course-checkbox');
+    checkbox.checked = !checkbox.checked;
+    
+    handleSelectionChange(card, checkbox.checked);
+  }
+
+  function handleCheckboxClick(checkbox) {
+    const card = checkbox.closest('.advs-reg-course-card');
+    handleSelectionChange(card, checkbox.checked);
+  }
+
+  function handleSelectionChange(card, isChecked) {
+    const courseId = parseInt(card.getAttribute('data-course-id'));
+    const credits = parseInt(card.getAttribute('data-credits'));
+
+    if (isChecked) {
+      if (!selectedCourseIds.includes(courseId)) {
+        selectedCourseIds.push(courseId);
+        totalCredits += credits;
+        card.classList.add('selected');
+      }
+    } else {
+      const index = selectedCourseIds.indexOf(courseId);
+      if (index > -1) {
+        selectedCourseIds.splice(index, 1);
+        totalCredits -= credits;
+        card.classList.remove('selected');
+      }
+    }
+
+    updateSummary();
+  }
+
+  function updateSummary() {
+    document.getElementById('creditSum').textContent = totalCredits;
+    const progressFill = document.getElementById('creditProgress');
+    const limitText = document.getElementById('limitText');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Percentage of max 24
+    const percentage = Math.min(100, (totalCredits / 24) * 100);
+    progressFill.style.width = `${percentage}%`;
+
+    if (totalCredits < 9) {
+      progressFill.style.backgroundColor = 'var(--advs-danger)';
+      limitText.textContent = 'Below Minimum (Min 9)';
+      limitText.style.color = 'var(--advs-danger)';
+    } else if (totalCredits > 24) {
+      progressFill.style.backgroundColor = 'var(--advs-danger)';
+      limitText.textContent = 'Exceeds Maximum (Max 24)';
+      limitText.style.color = 'var(--advs-danger)';
+    } else {
+      progressFill.style.backgroundColor = 'var(--advs-success)';
+      limitText.textContent = 'Valid Credit Load';
+      limitText.style.color = 'var(--advs-success)';
+    }
+  }
+
+  async function submitRegistration() {
+    const alertBox = document.getElementById('validationAlert');
+    const alertMsg = document.getElementById('validationMessage');
+    const submitBtn = document.getElementById('submitBtn');
+    
+    alertBox.classList.add('d-none');
+    
+    if (selectedCourseIds.length === 0) {
+      alertMsg.textContent = 'Please select at least one course.';
+      alertBox.classList.remove('d-none');
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Validating...';
+
+    try {
+      const response = await fetch('/api/enrollment/register', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ course_ids: selectedCourseIds })
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        // Show success and reload dashboard
+        alertBox.className = 'advs-alert advs-alert-success';
+        alertMsg.innerHTML = `<strong>Registration successful!</strong> registered ${data.registeredCredits} credits. Redirecting...`;
+        alertBox.classList.remove('d-none');
+        setTimeout(() => {
+          window.location.href = '/student/dashboard';
+        }, 1500);
+      } else {
+        alertBox.className = 'advs-alert advs-alert-danger';
+        alertMsg.textContent = data.message;
+        alertBox.classList.remove('d-none');
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fa-solid fa-file-shield"></i> Validate & Register Courses';
+      }
+    } catch (err) {
+      console.error(err);
+      alertBox.className = 'advs-alert advs-alert-danger';
+      alertMsg.textContent = 'A system error occurred. Please verify database connection.';
+      alertBox.classList.remove('d-none');
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = '<i class="fa-solid fa-file-shield"></i> Validate & Register Courses';
+    }
+  }
+</script>

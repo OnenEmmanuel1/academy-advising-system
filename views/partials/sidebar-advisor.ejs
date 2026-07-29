@@ -1,0 +1,26 @@
+<aside class="advs-sidebar">
+  <div class="advs-sidebar-brand">
+    <i class="fa-solid fa-graduation-cap"></i>
+    <span>AdvisePro</span>
+  </div>
+  <ul class="advs-sidebar-menu">
+    <li class="advs-sidebar-item <%= activePage === 'dashboard' ? 'active' : '' %>">
+      <a href="/advisor/dashboard">
+        <i class="fa-solid fa-users"></i> Assigned Students
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'advising' ? 'active' : '' %>">
+      <a href="/advisor/advising">
+        <i class="fa-solid fa-comments"></i> Advising Center
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'audit' ? 'active' : '' %>">
+      <a href="/advisor/audit-review">
+        <i class="fa-solid fa-file-signature"></i> Audit Clearance
+      </a>
+    </li>
+  </ul>
+  <div class="advs-sidebar-footer text-center">
+    <span class="advs-small text-white-50">UNICROSS Advisor Portal</span>
+  </div>
+</aside>

@@ -1,0 +1,436 @@
+<%- include('../partials/head', { title: student.name + ' - Profile' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-advisor', { activePage: 'dashboard' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-advisor') %>
+    
+    <main class="advs-container">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <a href="/advisor/dashboard" class="advs-btn advs-btn-outline advs-btn-sm mb-2">
+            <i class="fa-solid fa-arrow-left"></i> Back to Roster
+          </a>
+          <h1 class="advs-h1"><%= student.name %></h1>
+          <p class="advs-p">Matric Number: <strong><%= student.matric_number %></strong> | Program: <strong><%= student.program %></strong></p>
+        </div>
+        <div>
+          <span class="advs-badge advs-badge-<%= student.academic_standing === 'good' ? 'success' : (student.academic_standing === 'probation' ? 'warning' : 'danger') %>" style="font-size: 1rem; padding: 0.5rem 1rem;">
+            Academic Standing: <%= student.academic_standing %>
+          </span>
+        </div>
+      </div>
+
+      <!-- Overview Cards -->
+      <div class="advs-grid-3">
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">CGPA</span>
+            <div class="advs-metric-value"><%= progress.cgpa %></div>
+          </div>
+          <div class="advs-metric-icon">
+            <i class="fa-solid fa-chart-line text-primary"></i>
+          </div>
+        </div>
+
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Earned Credits</span>
+            <div class="advs-metric-value"><%= progress.totalEarnedCredits %> / 120</div>
+          </div>
+          <div class="advs-metric-icon">
+            <i class="fa-solid fa-graduation-cap text-success"></i>
+          </div>
+        </div>
+
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Current Level</span>
+            <div class="advs-metric-value"><%= student.level %>L</div>
+          </div>
+          <div class="advs-metric-icon">
+            <i class="fa-solid fa-level-up text-info"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Layout -->
+      <ul class="nav nav-tabs mb-4" id="profileTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" id="transcript-tab" data-bs-toggle="tab" data-bs-target="#transcript-content" type="button" role="tab">Academic Transcript</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="notes-tab" data-bs-toggle="tab" data-bs-target="#notes-content" type="button" role="tab">Advising Notes</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="sessions-tab" data-bs-toggle="tab" data-bs-target="#sessions-content" type="button" role="tab">Advising History</button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" id="audit-tab" data-bs-toggle="tab" data-bs-target="#audit-content" type="button" role="tab">Graduation Audit Status</button>
+        </li>
+      </ul>
+
+      <!-- Tab Contents -->
+      <div class="tab-content" id="profileTabsContent">
+        
+        <!-- Tab 1: Transcript -->
+        <div class="tab-pane fade show active" id="transcript-content" role="tabpanel">
+          <% if (progress.semesters.length === 0) { %>
+            <div class="advs-card text-center p-4">
+              <p class="advs-p text-muted">No course enrollments on record for this student.</p>
+            </div>
+          <% } else { %>
+            <% progress.semesters.sort((a,b) => a.semester_id - b.semester_id).forEach(sem => { %>
+              <div class="advs-card">
+                <div class="advs-card-header">
+                  <h3 class="advs-h3"><%= sem.academic_year %> - <%= sem.semester_name %> Semester</h3>
+                  <span class="advs-badge advs-badge-info">GPA: <%= sem.gpa %></span>
+                </div>
+                <div class="advs-table-container">
+                  <table class="advs-table">
+                    <thead>
+                      <tr>
+                        <th>Code</th>
+                        <th>Course Title</th>
+                        <th>Credits</th>
+                        <th>Grade</th>
+                        <th>Grade Point</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <% sem.courses.forEach(c => { %>
+                        <tr>
+                          <td><strong><%= c.code %></strong></td>
+                          <td><%= c.title %></td>
+                          <td><%= c.credit_units %> CU</td>
+                          <td><%= c.grade || 'In Progress' %></td>
+                          <td><%= c.grade !== null ? c.grade_point.toFixed(2) : '-' %></td>
+                          <td>
+                            <span class="advs-badge advs-badge-<%= c.status === 'completed' ? (c.grade === 'F' ? 'danger' : 'success') : 'warning' %>">
+                              <%= c.status %>
+                            </span>
+                          </td>
+                        </tr>
+                      <% }) %>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            <% }) %>
+          <% } %>
+        </div>
+
+        <!-- Tab 2: Notes (Form + Log) -->
+        <div class="tab-pane fade" id="notes-content" role="tabpanel">
+          <div class="row">
+            <div class="col-lg-8">
+              <div class="advs-card">
+                <div class="advs-card-header">
+                  <h3 class="advs-card-title">Advising Notes Log</h3>
+                  <i class="fa-solid fa-clipboard text-muted"></i>
+                </div>
+
+                <% if (notes.length === 0) { %>
+                  <p class="advs-p text-muted py-3 text-center">No advising notes logged for this student profile yet.</p>
+                <% } else { %>
+                  <div class="d-flex flex-column gap-3">
+                    <% notes.forEach(note => { %>
+                      <div class="advs-profile-item" style="background-color: var(--advs-surface);">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                          <div>
+                            <span class="advs-badge advs-badge-<%= note.note_type === 'commendation' ? 'success' : (note.note_type === 'warning' ? 'danger' : (note.note_type === 'petition' || note.note_type === 'substitution' ? 'warning' : 'neutral')) %>">
+                              <%= note.note_type %>
+                            </span>
+                            <span class="advs-small text-muted ms-2">By: <%= note.advisor_name %></span>
+                          </div>
+                          <span class="advs-small text-muted"><%= new Date(note.created_at).toLocaleDateString() %></span>
+                        </div>
+                        <p class="advs-p mb-0" style="white-space: pre-line;"><%= note.content %></p>
+                      </div>
+                    <% }) %>
+                  </div>
+                <% } %>
+              </div>
+            </div>
+
+            <div class="col-lg-4">
+              <div class="advs-card">
+                <div class="advs-card-header">
+                  <h3 class="advs-card-title">Add Advisor Note</h3>
+                  <i class="fa-solid fa-pencil text-muted"></i>
+                </div>
+
+                <div id="noteAlert" class="advs-alert advs-alert-danger d-none">
+                  <span id="noteError">Please enter note content.</span>
+                </div>
+
+                <div class="advs-form-group">
+                  <label class="advs-label" for="noteType">Note Classification</label>
+                  <select id="noteType" class="advs-select">
+                    <option value="general" selected>General Advising</option>
+                    <option value="petition">Academic Petition Flag</option>
+                    <option value="substitution">Course Substitution Recommendation</option>
+                    <option value="warning">Academic Warning</option>
+                    <option value="commendation">Commendation Note</option>
+                  </select>
+                </div>
+
+                <div class="advs-form-group">
+                  <label class="advs-label" for="noteContent">Content</label>
+                  <textarea id="noteContent" rows="6" class="advs-textarea" placeholder="Type detail advising notes, recommendations, or warnings..."></textarea>
+                </div>
+
+                <button onclick="saveAdvisorNote()" class="advs-btn advs-btn-primary w-100">
+                  <i class="fa-solid fa-save"></i> Save Note
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Sessions -->
+        <div class="tab-pane fade" id="sessions-content" role="tabpanel">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h3 class="advs-card-title">Advising Communications Log</h3>
+              <i class="fa-solid fa-comments text-muted"></i>
+            </div>
+            <% if (advisingSessions.length === 0) { %>
+              <p class="advs-p text-muted py-3 text-center">No advising sessions on record.</p>
+            <% } else { %>
+              <div class="advs-table-container">
+                <table class="advs-table">
+                  <thead>
+                    <tr>
+                      <th>Topic</th>
+                      <th>Priority</th>
+                      <th>Status</th>
+                      <th>Action Logged</th>
+                      <th>Created At</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% advisingSessions.forEach(session => { %>
+                      <tr>
+                        <td><strong><%= session.request_topic %></strong></td>
+                        <td>
+                          <span class="advs-badge advs-badge-<%= session.priority === 'urgent' || session.priority === 'high' ? 'danger' : (session.priority === 'normal' ? 'info' : 'neutral') %>">
+                            <%= session.priority %>
+                          </span>
+                        </td>
+                        <td>
+                          <span class="advs-badge advs-badge-<%= session.status === 'resolved' ? 'success' : (session.status === 'in_progress' ? 'warning' : 'neutral') %>">
+                            <%= session.status %>
+                          </span>
+                        </td>
+                        <td><%= session.follow_up_action || 'None' %></td>
+                        <td><%= new Date(session.created_at).toLocaleDateString() %></td>
+                        <td>
+                          <a href="/advisor/advising" class="advs-btn advs-btn-outline advs-btn-sm">
+                            <i class="fa-solid fa-reply"></i> Open Chat
+                          </a>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  </tbody>
+                </table>
+              </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- Tab 4: Audit Clearance -->
+        <div class="tab-pane fade" id="audit-content" role="tabpanel">
+          <div class="row">
+            <!-- Left: Live validation checks -->
+            <div class="col-lg-7">
+              <div class="advs-card">
+                <div class="advs-card-header">
+                  <h3 class="advs-card-title">Clearance Validation Details</h3>
+                  <i class="fa-solid fa-check-double text-muted"></i>
+                </div>
+
+                <% if (liveAudit.isEligible) { %>
+                  <div class="advs-alert advs-alert-success mb-4">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <div>
+                      <strong>Eligible for Graduation Clearance!</strong><br>
+                      Student meets all credit limits, CGPA policies, and core courses list.
+                    </div>
+                  </div>
+                <% } else { %>
+                  <div class="advs-alert advs-alert-warning mb-4">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <div>
+                      <strong>Graduation Deficiency Warning!</strong><br>
+                      Student has one or more missing academic criteria. Details listed below.
+                    </div>
+                  </div>
+                <% } %>
+
+                <div class="advs-profile-grid mt-0 mb-4" style="grid-template-columns: 1fr;">
+                  <!-- Check 1: CGPA -->
+                  <div class="advs-profile-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <div class="advs-profile-item-label">Cumulative GPA Policy Check</div>
+                      <div class="advs-profile-item-value">Student: <%= liveAudit.cgpa.toFixed(2) %> (Required: <%= liveAudit.requiredCgpa.toFixed(2) %>)</div>
+                    </div>
+                    <span class="advs-badge advs-badge-<%= liveAudit.cgpa >= liveAudit.requiredCgpa ? 'success' : 'danger' %>">
+                      <%= liveAudit.cgpa >= liveAudit.requiredCgpa ? 'Pass' : 'Deficient' %>
+                    </span>
+                  </div>
+
+                  <!-- Check 2: Credits -->
+                  <div class="advs-profile-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <div class="advs-profile-item-label">Credits Earned Check</div>
+                      <div class="advs-profile-item-value">Student: <%= liveAudit.totalCredits %> CU (Required: <%= liveAudit.requiredCredits %> CU)</div>
+                    </div>
+                    <span class="advs-badge advs-badge-<%= liveAudit.totalCredits >= liveAudit.requiredCredits ? 'success' : 'danger' %>">
+                      <%= liveAudit.totalCredits >= liveAudit.requiredCredits ? 'Pass' : 'Short by ' + (liveAudit.requiredCredits - liveAudit.totalCredits) + ' CU' %>
+                    </span>
+                  </div>
+
+                  <!-- Check 3: Core courses -->
+                  <div class="advs-profile-item d-flex justify-content-between align-items-center">
+                    <div>
+                      <div class="advs-profile-item-label">Core Courses Check</div>
+                      <div class="advs-profile-item-value">
+                        <% if (liveAudit.coreCoursesCompleted) { %>
+                          All core courses passed.
+                        <% } else { %>
+                          Missing core courses: <strong><%= liveAudit.missingCoreCourses.join(', ') %></strong>
+                        </div>
+                        <% } %>
+                    </div>
+                    <span class="advs-badge advs-badge-<%= liveAudit.coreCoursesCompleted ? 'success' : 'danger' %>">
+                      <%= liveAudit.coreCoursesCompleted ? 'Pass' : 'Deficient' %>
+                    </span>
+                  </div>
+                </div>
+
+                <button id="runAuditBtn" onclick="triggerAdvisorAudit()" class="advs-btn advs-btn-primary w-100">
+                  <i class="fa-solid fa-gears"></i> Run & Log Graduation Report
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Log history -->
+            <div class="col-lg-5">
+              <div class="advs-card">
+                <div class="advs-card-header">
+                  <h3 class="advs-card-title">Past Audits Log</h3>
+                  <i class="fa-solid fa-history text-muted"></i>
+                </div>
+
+                <% if (audits.length === 0) { %>
+                  <p class="advs-p text-muted py-3 text-center">No audits logged on record.</p>
+                <% } else { %>
+                  <div class="d-flex flex-column gap-3">
+                    <% audits.forEach(audit => { %>
+                      <div class="advs-profile-item" style="background-color: var(--advs-surface);">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                          <span class="advs-badge advs-badge-<%= audit.result === 'eligible' ? 'success' : (audit.result === 'pending_review' ? 'warning' : 'danger') %>">
+                            <%= audit.result %>
+                          </span>
+                          <span class="advs-small text-muted"><%= new Date(audit.created_at).toLocaleDateString() %></span>
+                        </div>
+                        <div class="advs-small mb-1">
+                          CGPA: <strong><%= audit.cgpa_at_audit.toFixed(2) %></strong> | Credits: <strong><%= audit.total_credits_earned %> CU</strong>
+                        </div>
+                        <% if (audit.deficiency_details && audit.result === 'deficient') { %>
+                          <div class="advs-small text-danger bg-light p-2 rounded border mt-2">
+                            Credits shortfall: <%= audit.deficiency_details.credits_shortfall || 0 %> CU<br>
+                            Missing Core: <%= audit.deficiency_details.missing_core_courses ? audit.deficiency_details.missing_core_courses.join(', ') : 'None' %>
+                          </div>
+                        <% } %>
+                        <% if (audit.notes) { %>
+                          <div class="advs-small text-muted mt-2 border-top pt-2">
+                            <strong>Note:</strong> <%= audit.notes %>
+                          </div>
+                        <% } %>
+                      </div>
+                    <% }) %>
+                  </div>
+                <% } %>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<script>
+  async function saveAdvisorNote() {
+    const student_id = <%= student.id %>;
+    const note_type = document.getElementById('noteType').value;
+    const content = document.getElementById('noteContent').value;
+    const alertBox = document.getElementById('noteAlert');
+    const alertMsg = document.getElementById('noteError');
+
+    alertBox.classList.add('d-none');
+
+    if (!content.trim()) {
+      alertBox.classList.remove('d-none');
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/advising/notes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ student_id, note_type, content })
+      });
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        alertMsg.textContent = data.message;
+        alertBox.classList.remove('d-none');
+      }
+    } catch (err) {
+      console.error(err);
+      alertMsg.textContent = 'Server connection failed.';
+      alertBox.classList.remove('d-none');
+    }
+  }
+
+  async function triggerAdvisorAudit() {
+    const btn = document.getElementById('runAuditBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Evaluation Logged...';
+
+    try {
+      const response = await fetch('/api/audit/trigger', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ student_id: <%= student.id %> })
+      });
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        alert(data.message);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-gears"></i> Run & Log Graduation Report';
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Failed to connect to graduation audit server.');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-gears"></i> Run & Log Graduation Report';
+    }
+  }
+</script>

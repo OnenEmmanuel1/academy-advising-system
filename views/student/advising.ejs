@@ -1,0 +1,317 @@
+<%- include('../partials/head', { title: 'Advising Center' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-student', { activePage: 'advising' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-student') %>
+    
+    <main class="advs-container">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h1 class="advs-h1">Academic Advising Center</h1>
+          <p class="advs-p">Initiate advising requests, ask questions about courses, and communicate with your advisor.</p>
+        </div>
+        <div>
+          <% if (hasAdvisor) { %>
+            <button onclick="openNewRequestModal()" class="advs-btn advs-btn-primary">
+              <i class="fa-solid fa-comment-medical"></i> New Advising Request
+            </button>
+          <% } %>
+        </div>
+      </div>
+
+      <% if (!hasAdvisor) { %>
+        <div class="advs-card text-center p-5">
+          <i class="fa-solid fa-user-slash text-danger mb-4" style="font-size: 3rem;"></i>
+          <h2 class="advs-h3">No Advisor Assigned</h2>
+          <p class="advs-p text-muted max-w-lg mx-auto">You do not currently have an assigned academic advisor. Please contact the Computer Science department administration office to assign an advisor to your profile.</p>
+        </div>
+      <% } else { %>
+
+        <% if (records.length === 0) { %>
+          <div class="advs-card text-center p-5">
+            <i class="fa-solid fa-comments text-muted mb-4" style="font-size: 3rem;"></i>
+            <h2 class="advs-h3">No Advising Sessions Yet</h2>
+            <p class="advs-p text-muted mb-4">You haven't initiated any academic advising requests. Click the button to start a session.</p>
+            <button onclick="openNewRequestModal()" class="advs-btn advs-btn-primary">
+              Create First Request
+            </button>
+          </div>
+        <% } else { %>
+          
+          <div class="advs-message-layout">
+            <!-- Left Side: Thread list -->
+            <div class="advs-message-sidebar">
+              <div class="advs-message-sidebar-header">
+                <span class="advs-h4">Your Request Threads</span>
+              </div>
+              <ul class="advs-message-thread-list">
+                <% records.forEach((rec, index) => { %>
+                  <li class="advs-message-thread-item <%= index === 0 ? 'active' : '' %>" 
+                      data-id="<%= rec.id %>"
+                      onclick="loadThread(<%= rec.id %>, this)">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <span class="fw-bold"><%= rec.request_topic %></span>
+                      <span class="advs-badge advs-badge-<%= rec.status === 'resolved' ? 'success' : (rec.status === 'in_progress' ? 'warning' : 'neutral') %>">
+                        <%= rec.status %>
+                      </span>
+                    </div>
+                    <div class="d-flex justify-content-between text-muted advs-small">
+                      <span>Advisor: <%= rec.advisor_name %></span>
+                      <span><%= new Date(rec.created_at).toLocaleDateString() %></span>
+                    </div>
+                  </li>
+                <% }) %>
+              </ul>
+            </div>
+
+            <!-- Right Side: Active Messages Body -->
+            <div class="advs-message-body">
+              <div class="advs-message-header">
+                <div>
+                  <h3 id="activeTopic" class="advs-h3">Loading...</h3>
+                  <span id="activeAdvisor" class="advs-small text-muted">Advisor: ...</span>
+                </div>
+                <div>
+                  <span id="activeStatus" class="advs-badge">Pending</span>
+                </div>
+              </div>
+
+              <!-- Message Scroller -->
+              <div id="messageScroller" class="advs-message-scroller">
+                <!-- Messages populate here dynamically -->
+              </div>
+
+              <!-- Follow Up Display if resolved -->
+              <div id="followUpPanel" class="advs-alert advs-alert-success m-3 mb-0 d-none">
+                <i class="fa-solid fa-circle-check mt-0.5"></i>
+                <div>
+                  <strong>Session Resolved!</strong><br>
+                  <span id="followUpAction"></span>
+                </div>
+              </div>
+
+              <!-- Input Area -->
+              <div class="advs-message-input-area">
+                <input type="text" id="messageInput" class="advs-input" placeholder="Type a message to your advisor..." onkeydown="handleEnterKey(event)">
+                <button id="sendBtn" onclick="sendMessage()" class="advs-btn advs-btn-primary">
+                  <i class="fa-solid fa-paper-plane"></i> Send
+                </button>
+              </div>
+            </div>
+          </div>
+
+        <% } %>
+
+      <% } %>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<!-- New Request Modal -->
+<div id="newRequestModal" class="advs-modal-backdrop">
+  <div class="advs-modal">
+    <div class="advs-modal-header">
+      <h3 class="advs-h3">New Advising Request</h3>
+      <button onclick="closeNewRequestModal()" class="btn-close"></button>
+    </div>
+    <div class="advs-modal-body">
+      <div id="modalAlert" class="advs-alert advs-alert-danger d-none">
+        <i class="fa-solid fa-triangle-exclamation mt-0.5"></i>
+        <span id="modalError">Please fill out all fields.</span>
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label" for="requestTopic">Topic / Concern</label>
+        <input type="text" id="requestTopic" class="advs-input" placeholder="e.g. Course substitution, academic overload petition">
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label" for="requestPriority">Priority Level</label>
+        <select id="requestPriority" class="advs-select">
+          <option value="low">Low</option>
+          <option value="normal" selected>Normal</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label" for="requestMessage">Message Body</label>
+        <textarea id="requestMessage" rows="5" class="advs-textarea" placeholder="Detail your concerns, course suggestions or academic issues..."></textarea>
+      </div>
+    </div>
+    <div class="advs-modal-footer">
+      <button onclick="closeNewRequestModal()" class="advs-btn advs-btn-outline">Cancel</button>
+      <button onclick="submitNewRequest()" class="advs-btn advs-btn-primary">Submit Request</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let activeRecordId = null;
+  const currentUserId = <%= user.userId %>;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const activeItem = document.querySelector('.advs-message-thread-item.active');
+    if (activeItem) {
+      const recordId = parseInt(activeItem.getAttribute('data-id'));
+      loadThread(recordId, activeItem);
+    }
+  });
+
+  function openNewRequestModal() {
+    document.getElementById('newRequestModal').classList.add('show');
+  }
+
+  function closeNewRequestModal() {
+    document.getElementById('newRequestModal').classList.remove('show');
+  }
+
+  async function submitNewRequest() {
+    const topic = document.getElementById('requestTopic').value;
+    const message = document.getElementById('requestMessage').value;
+    const priority = document.getElementById('requestPriority').value;
+    const errorBox = document.getElementById('modalAlert');
+    
+    errorBox.classList.add('d-none');
+    
+    if (!topic || !message) {
+      document.getElementById('modalError').textContent = 'Please fill out all fields.';
+      errorBox.classList.remove('d-none');
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/advising/requests', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ topic, message, priority })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        document.getElementById('modalError').textContent = data.message;
+        errorBox.classList.remove('d-none');
+      }
+    } catch (err) {
+      console.error(err);
+      document.getElementById('modalError').textContent = 'A server error occurred.';
+      errorBox.classList.remove('d-none');
+    }
+  }
+
+  async function loadThread(recordId, element) {
+    activeRecordId = recordId;
+    
+    // Highlight sidebar active
+    document.querySelectorAll('.advs-message-thread-item').forEach(item => {
+      item.classList.remove('active');
+    });
+    element.classList.add('active');
+
+    try {
+      const response = await fetch(`/api/advising/records/${recordId}/messages`);
+      const data = await response.json();
+
+      if (data.success) {
+        const record = data.record;
+        const messages = data.messages;
+
+        document.getElementById('activeTopic').textContent = record.request_topic;
+        document.getElementById('activeAdvisor').textContent = `Advisor ID: ${record.advisor_id}`;
+        
+        const statusBadge = document.getElementById('activeStatus');
+        statusBadge.textContent = record.status;
+        statusBadge.className = `advs-badge advs-badge-${record.status === 'resolved' ? 'success' : (record.status === 'in_progress' ? 'warning' : 'neutral')}`;
+
+        // Populate follow up panel
+        const followUpPanel = document.getElementById('followUpPanel');
+        if (record.status === 'resolved' && record.follow_up_action) {
+          document.getElementById('followUpAction').innerHTML = `<strong>Follow up action decided:</strong> ${record.follow_up_action}<br><em>Notes: ${record.follow_up_notes || 'None'}</em>`;
+          followUpPanel.classList.remove('d-none');
+        } else {
+          followUpPanel.classList.add('d-none');
+        }
+
+        // Render messages
+        const scroller = document.getElementById('messageScroller');
+        scroller.innerHTML = '';
+        
+        messages.forEach(msg => {
+          const isOutgoing = msg.sender_id === currentUserId;
+          const bubble = document.createElement('div');
+          bubble.className = `advs-message-bubble ${isOutgoing ? 'outgoing' : 'incoming'}`;
+          
+          bubble.innerHTML = `
+            <div class="advs-small fw-bold mb-1">${isOutgoing ? 'You' : msg.sender_name}</div>
+            <div>${msg.message}</div>
+            <div class="text-end advs-small mt-1 opacity-75" style="font-size: 0.75rem;">
+              ${new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </div>
+          `;
+          
+          scroller.appendChild(bubble);
+        });
+
+        // Scroll to bottom
+        scroller.scrollTop = scroller.scrollHeight;
+
+        // Manage Input fields active/disabled state
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        if (record.status === 'resolved' || record.status === 'closed') {
+          messageInput.disabled = true;
+          messageInput.placeholder = 'This advising thread has been resolved and closed.';
+          sendBtn.disabled = true;
+        } else {
+          messageInput.disabled = false;
+          messageInput.placeholder = 'Type a message to your advisor...';
+          sendBtn.disabled = false;
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function handleEnterKey(event) {
+    if (event.key === 'Enter') {
+      sendMessage();
+    }
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+
+    if (!message || !activeRecordId) return;
+
+    try {
+      const response = await fetch(`/api/advising/records/${activeRecordId}/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ message })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        input.value = '';
+        // Reload messages
+        const activeItem = document.querySelector('.advs-message-thread-item.active');
+        loadThread(activeRecordId, activeItem);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+</script>

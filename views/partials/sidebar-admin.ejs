@@ -1,0 +1,36 @@
+<aside class="advs-sidebar">
+  <div class="advs-sidebar-brand">
+    <i class="fa-solid fa-graduation-cap"></i>
+    <span>AdvisePro</span>
+  </div>
+  <ul class="advs-sidebar-menu">
+    <li class="advs-sidebar-item <%= activePage === 'dashboard' ? 'active' : '' %>">
+      <a href="/admin/dashboard">
+        <i class="fa-solid fa-gauge"></i> Admin Dashboard
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'courses' ? 'active' : '' %>">
+      <a href="/admin/courses">
+        <i class="fa-solid fa-book-bookmark"></i> Course & Prereqs
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'users' ? 'active' : '' %>">
+      <a href="/admin/users">
+        <i class="fa-solid fa-user-gear"></i> User Accounts
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'policies' ? 'active' : '' %>">
+      <a href="/admin/policies">
+        <i class="fa-solid fa-sliders"></i> System Policies
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'reports' ? 'active' : '' %>">
+      <a href="/admin/reports">
+        <i class="fa-solid fa-chart-pie"></i> Academic Reports
+      </a>
+    </li>
+  </ul>
+  <div class="advs-sidebar-footer text-center">
+    <span class="advs-small text-white-50">UNICROSS Admin Console</span>
+  </div>
+</aside>

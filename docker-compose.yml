@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  mysql-db:
+    image: mysql:8.0
+    container_name: advisepro_mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: Root_Secure_Password_2024!
+      MYSQL_DATABASE: advisepro_db
+      MYSQL_USER: advisepro_user
+      MYSQL_PASSWORD: AdvisePro_Secure_2024!
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/1_schema.sql
+      - ./database/seed.sql:/docker-entrypoint-initdb.d/2_seed.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "advisepro_user", "-pAdvisePro_Secure_2024!"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: advisepro_app
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - DB_HOST=mysql-db
+      - DB_PORT=3306
+      - DB_USER=advisepro_user
+      - DB_PASSWORD=AdvisePro_Secure_2024!
+      - DB_NAME=advisepro_db
+      - SESSION_SECRET=advisepro_super_secret_session_key_unicross_cs_2024
+      - SESSION_MAX_AGE=86400000
+      - LOGIN_LOCKOUT_ATTEMPTS=5
+      - LOGIN_LOCKOUT_DURATION_MINUTES=15
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+
+volumes:
+  mysql_data:

@@ -1,0 +1,195 @@
+<%- include('../partials/head', { title: 'Graduation Clearance' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-advisor', { activePage: 'audit' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-advisor') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Graduation Audit Clearance Queue</h1>
+        <p class="advs-p">Review and sign off on completed graduation audits. Only audits meeting all academic policies are routed here for clearance.</p>
+      </div>
+
+      <!-- Part 1: Pending Clearances -->
+      <div class="advs-card mb-4">
+        <div class="advs-card-header">
+          <h2 class="advs-card-title">Awaiting Advisor Sign-Off</h2>
+          <span class="advs-badge advs-badge-warning"><%= pendingAudits.length %> Pending</span>
+        </div>
+
+        <% if (pendingAudits.length === 0) { %>
+          <p class="advs-p text-muted py-4 text-center">No graduation audits currently awaiting review.</p>
+        <% } else { %>
+          <div class="advs-table-container">
+            <table class="advs-table">
+              <thead>
+                <tr>
+                  <th>Student Name</th>
+                  <th>Matric Number</th>
+                  <th>CGPA at Audit</th>
+                  <th>Credits Earned</th>
+                  <th>Core Check</th>
+                  <th>Requested Date</th>
+                  <th>Clearance Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% pendingAudits.forEach(audit => { %>
+                  <tr>
+                    <td><strong><%= audit.student_name %></strong></td>
+                    <td><%= audit.matric_number %></td>
+                    <td><%= audit.cgpa_at_audit.toFixed(2) %></td>
+                    <td><%= audit.total_credits_earned %> CU / 120</td>
+                    <td>
+                      <span class="advs-badge advs-badge-success">Pass</span>
+                    </td>
+                    <td><%= new Date(audit.created_at).toLocaleDateString() %></td>
+                    <td>
+                      <button onclick="openApproveModal(<%= audit.id %>, '<%= audit.student_name %>')" class="advs-btn advs-btn-success advs-btn-sm">
+                        <i class="fa-solid fa-file-signature"></i> Clear for Graduation
+                      </button>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+      <!-- Part 2: Clearance Logs -->
+      <div class="advs-card">
+        <div class="advs-card-header">
+          <h2 class="advs-card-title">Historical Clearance Audits</h2>
+          <i class="fa-solid fa-clock-rotate-left text-muted"></i>
+        </div>
+
+        <% if (pastAudits.length === 0) { %>
+          <p class="advs-p text-muted py-4 text-center">No historical clearances on record.</p>
+        <% } else { %>
+          <div class="advs-table-container">
+            <table class="advs-table">
+              <thead>
+                <tr>
+                  <th>Student Name</th>
+                  <th>Matric Number</th>
+                  <th>GPA</th>
+                  <th>Credits</th>
+                  <th>Result</th>
+                  <th>Processed Date</th>
+                  <th>Institutional Notes</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% pastAudits.forEach(audit => { %>
+                  <tr>
+                    <td><%= audit.student_name %></td>
+                    <td><%= audit.matric_number %></td>
+                    <td><%= audit.cgpa_at_audit.toFixed(2) %></td>
+                    <td><%= audit.total_credits_earned %> CU</td>
+                    <td>
+                      <span class="advs-badge advs-badge-<%= audit.result === 'eligible' ? 'success' : 'danger' %>">
+                        <%= audit.result %>
+                      </span>
+                    </td>
+                    <td><%= new Date(audit.created_at).toLocaleDateString() %></td>
+                    <td>
+                      <span class="advs-small text-secondary"><%= audit.notes || 'None' %></span>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<!-- Clearance Sign-off Modal -->
+<div id="approveModal" class="advs-modal-backdrop">
+  <div class="advs-modal">
+    <div class="advs-modal-header">
+      <h3 class="advs-h3">Confirm Graduation Clearance</h3>
+      <button onclick="closeApproveModal()" class="btn-close"></button>
+    </div>
+    <div class="advs-modal-body">
+      <p class="advs-p mb-3">You are signing off on graduation eligibility for <strong id="modalStudentName">Student</strong>.</p>
+      <p class="advs-small text-muted mb-4">By clicking confirm, this report is signed with your advisor credential and forwarded to the department head for final graduation approval.</p>
+
+      <div id="approveAlert" class="advs-alert advs-alert-danger d-none">
+        <span id="approveError">Server clearance failed.</span>
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label" for="approveNotes">Clearance / Recommendation Notes</label>
+        <textarea id="approveNotes" rows="4" class="advs-textarea" placeholder="Approved by advisor. Highly recommended for graduation..."></textarea>
+      </div>
+    </div>
+    <div class="advs-modal-footer">
+      <button onclick="closeApproveModal()" class="advs-btn advs-btn-outline">Cancel</button>
+      <button id="modalConfirmBtn" onclick="submitClearance()" class="advs-btn advs-btn-success">
+        <i class="fa-solid fa-stamp"></i> Confirm & Sign Clearance
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let activeAuditId = null;
+
+  function openApproveModal(auditId, studentName) {
+    activeAuditId = auditId;
+    document.getElementById('modalStudentName').textContent = studentName;
+    document.getElementById('approveModal').classList.add('show');
+  }
+
+  function closeApproveModal() {
+    document.getElementById('approveModal').classList.remove('show');
+  }
+
+  async function submitClearance() {
+    if (!activeAuditId) return;
+
+    const notes = document.getElementById('approveNotes').value;
+    const errorBox = document.getElementById('approveAlert');
+    const errorMsg = document.getElementById('approveError');
+    const confirmBtn = document.getElementById('modalConfirmBtn');
+
+    errorBox.classList.add('d-none');
+    confirmBtn.disabled = true;
+    confirmBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing clearance...';
+
+    try {
+      const response = await fetch(`/api/audit/${activeAuditId}/approve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ notes })
+      });
+      const data = await response.json();
+
+      if (data.success) {
+        window.location.reload();
+      } else {
+        errorMsg.textContent = data.message;
+        errorBox.classList.remove('d-none');
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = '<i class="fa-solid fa-stamp"></i> Confirm & Sign Clearance';
+      }
+    } catch (err) {
+      console.error(err);
+      errorMsg.textContent = 'Server response timeout.';
+      errorBox.classList.remove('d-none');
+      confirmBtn.disabled = false;
+      confirmBtn.innerHTML = '<i class="fa-solid fa-stamp"></i> Confirm & Sign Clearance';
+    }
+  }
+</script>

@@ -1,0 +1,310 @@
+<%- include('../partials/head', { title: 'Advising Center' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-advisor', { activePage: 'advising' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-advisor') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Academic Advising Center</h1>
+        <p class="advs-p">Respond to academic inquiries, offer program suggestions, recommend course substitutions, and log petition actions.</p>
+      </div>
+
+      <% if (records.length === 0) { %>
+        <div class="advs-card text-center p-5">
+          <i class="fa-solid fa-comments text-muted mb-4" style="font-size: 3rem;"></i>
+          <h2 class="advs-h3">No Active Advising Requests</h2>
+          <p class="advs-p text-muted">Students assigned to you haven't initiated any academic advising request threads yet.</p>
+        </div>
+      <% } else { %>
+        
+        <div class="advs-message-layout">
+          <!-- Left side: student threads -->
+          <div class="advs-message-sidebar">
+            <div class="advs-message-sidebar-header">
+              <span class="advs-h4">Student Requests</span>
+            </div>
+            <ul class="advs-message-thread-list">
+              <% records.forEach((rec, index) => { %>
+                <li class="advs-message-thread-item <%= index === 0 ? 'active' : '' %>" 
+                    data-id="<%= rec.id %>"
+                    onclick="loadThread(<%= rec.id %>, this)">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold"><%= rec.request_topic %></span>
+                    <span class="advs-badge advs-badge-<%= rec.status === 'resolved' ? 'success' : (rec.status === 'pending' ? 'danger' : 'warning') %>">
+                      <%= rec.status %>
+                    </span>
+                  </div>
+                  <div class="d-flex justify-content-between text-muted advs-small">
+                    <span><%= rec.student_name %> (<%= rec.matric_number %>)</span>
+                    <span><%= new Date(rec.created_at).toLocaleDateString() %></span>
+                  </div>
+                </li>
+              <% }) %>
+            </ul>
+          </div>
+
+          <!-- Right side: message threads active window -->
+          <div class="advs-message-body">
+            <div class="advs-message-header">
+              <div>
+                <h3 id="activeTopic" class="advs-h3">Loading...</h3>
+                <span id="activeStudent" class="advs-small text-muted">Student: ...</span>
+              </div>
+              <div class="d-flex gap-2 align-items-center">
+                <span id="activeStatus" class="advs-badge">Pending</span>
+                <button id="resolveBtn" onclick="openResolveModal()" class="advs-btn advs-btn-success advs-btn-sm d-none">
+                  <i class="fa-solid fa-check"></i> Mark Resolved
+                </button>
+              </div>
+            </div>
+
+            <!-- Message bubble container -->
+            <div id="messageScroller" class="advs-message-scroller">
+              <!-- Dynamically populated messages -->
+            </div>
+
+            <!-- Follow up action alert logging -->
+            <div id="followUpPanel" class="advs-alert advs-alert-success m-3 mb-0 d-none">
+              <i class="fa-solid fa-circle-check mt-0.5"></i>
+              <div>
+                <strong>Session Resolved</strong><br>
+                <span id="followUpAction"></span>
+              </div>
+            </div>
+
+            <!-- Input area -->
+            <div class="advs-message-input-area">
+              <input type="text" id="messageInput" class="advs-input" placeholder="Type a message reply to student..." onkeydown="handleEnterKey(event)">
+              <button id="sendBtn" onclick="sendMessage()" class="advs-btn advs-btn-primary">
+                <i class="fa-solid fa-paper-plane"></i> Send Reply
+              </button>
+            </div>
+          </div>
+        </div>
+
+      <% } %>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<!-- Resolve Advising Modal -->
+<div id="resolveModal" class="advs-modal-backdrop">
+  <div class="advs-modal">
+    <div class="advs-modal-header">
+      <h3 class="advs-h3">Resolve Advising Session</h3>
+      <button onclick="closeResolveModal()" class="btn-close"></button>
+    </div>
+    <div class="advs-modal-body">
+      <div id="modalAlert" class="advs-alert advs-alert-danger d-none">
+        <span id="modalError">Please select or type a follow up action.</span>
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label" for="followUpActionInput">Recommended Action Flag</label>
+        <select id="followUpActionSelect" class="advs-select mb-2" onchange="toggleCustomAction(this)">
+          <option value="Approved Course Substitution">Approved Course Substitution</option>
+          <option value="Academic Petition Filed">Academic Petition Filed</option>
+          <option value="Structured Study Plan Agreed">Structured Study Plan Agreed</option>
+          <option value="Graduation Audit Cleared">Graduation Audit Cleared</option>
+          <option value="No Follow Up Required">No Follow Up Required</option>
+          <option value="custom">Other Custom Action...</option>
+        </select>
+        <input type="text" id="followUpActionCustom" class="advs-input d-none" placeholder="Enter custom action title...">
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label" for="followUpNotes">Resolution Summary Notes</label>
+        <textarea id="followUpNotes" rows="4" class="advs-textarea" placeholder="Detail notes about substitutions, credit adjustments, warnings or approvals..."></textarea>
+      </div>
+    </div>
+    <div class="advs-modal-footer">
+      <button onclick="closeResolveModal()" class="advs-btn advs-btn-outline">Cancel</button>
+      <button onclick="submitResolution()" class="advs-btn advs-btn-success">Confirm Resolution</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let activeRecordId = null;
+  const currentUserId = <%= user.userId %>;
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const activeItem = document.querySelector('.advs-message-thread-item.active');
+    if (activeItem) {
+      const recordId = parseInt(activeItem.getAttribute('data-id'));
+      loadThread(recordId, activeItem);
+    }
+  });
+
+  function openResolveModal() {
+    document.getElementById('resolveModal').classList.add('show');
+  }
+
+  function closeResolveModal() {
+    document.getElementById('resolveModal').classList.remove('show');
+  }
+
+  function toggleCustomAction(select) {
+    const customInput = document.getElementById('followUpActionCustom');
+    if (select.value === 'custom') {
+      customInput.classList.remove('d-none');
+      customInput.required = true;
+    } else {
+      customInput.classList.add('d-none');
+      customInput.required = false;
+    }
+  }
+
+  async function submitResolution() {
+    const select = document.getElementById('followUpActionSelect');
+    const customInput = document.getElementById('followUpActionCustom');
+    const follow_up_notes = document.getElementById('followUpNotes').value;
+    const errorBox = document.getElementById('modalAlert');
+    const errorMsg = document.getElementById('modalError');
+
+    errorBox.classList.add('d-none');
+
+    let follow_up_action = select.value === 'custom' ? customInput.value.trim() : select.value;
+
+    if (!follow_up_action) {
+      errorMsg.textContent = 'Please specify a follow up action.';
+      errorBox.classList.remove('d-none');
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/advising/records/${activeRecordId}/resolve`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ follow_up_action, follow_up_notes })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        errorMsg.textContent = data.message;
+        errorBox.classList.remove('d-none');
+      }
+    } catch (err) {
+      console.error(err);
+      errorMsg.textContent = 'Failed to submit resolution due to server error.';
+      errorBox.classList.remove('d-none');
+    }
+  }
+
+  async function loadThread(recordId, element) {
+    activeRecordId = recordId;
+
+    document.querySelectorAll('.advs-message-thread-item').forEach(item => {
+      item.classList.remove('active');
+    });
+    element.classList.add('active');
+
+    try {
+      const response = await fetch(`/api/advising/records/${recordId}/messages`);
+      const data = await response.json();
+
+      if (data.success) {
+        const record = data.record;
+        const messages = data.messages;
+
+        document.getElementById('activeTopic').textContent = record.request_topic;
+        document.getElementById('activeStudent').textContent = `Record ID: #${record.id}`;
+
+        const statusBadge = document.getElementById('activeStatus');
+        statusBadge.textContent = record.status;
+        statusBadge.className = `advs-badge advs-badge-${record.status === 'resolved' ? 'success' : (record.status === 'pending' ? 'danger' : 'warning')}`;
+
+        const resolveBtn = document.getElementById('resolveBtn');
+        if (record.status === 'resolved') {
+          resolveBtn.classList.add('d-none');
+        } else {
+          resolveBtn.classList.remove('d-none');
+        }
+
+        const followUpPanel = document.getElementById('followUpPanel');
+        if (record.status === 'resolved' && record.follow_up_action) {
+          document.getElementById('followUpAction').innerHTML = `<strong>Action Taken:</strong> ${record.follow_up_action}<br><em>Notes: ${record.follow_up_notes || 'None'}</em>`;
+          followUpPanel.classList.remove('d-none');
+        } else {
+          followUpPanel.classList.add('d-none');
+        }
+
+        const scroller = document.getElementById('messageScroller');
+        scroller.innerHTML = '';
+
+        messages.forEach(msg => {
+          const isOutgoing = msg.sender_id === currentUserId;
+          const bubble = document.createElement('div');
+          bubble.className = `advs-message-bubble ${isOutgoing ? 'outgoing' : 'incoming'}`;
+          
+          bubble.innerHTML = `
+            <div class="advs-small fw-bold mb-1">${isOutgoing ? 'You' : msg.sender_name}</div>
+            <div>${msg.message}</div>
+            <div class="text-end advs-small mt-1 opacity-75" style="font-size: 0.75rem;">
+              ${new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </div>
+          `;
+          
+          scroller.appendChild(bubble);
+        });
+
+        scroller.scrollTop = scroller.scrollHeight;
+
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        if (record.status === 'resolved') {
+          messageInput.disabled = true;
+          messageInput.placeholder = 'Resolved threads are locked for edits.';
+          sendBtn.disabled = true;
+        } else {
+          messageInput.disabled = false;
+          messageInput.placeholder = 'Type a message reply to student...';
+          sendBtn.disabled = false;
+        }
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function handleEnterKey(event) {
+    if (event.key === 'Enter') {
+      sendMessage();
+    }
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const message = input.value.trim();
+
+    if (!message || !activeRecordId) return;
+
+    try {
+      const response = await fetch(`/api/advising/records/${activeRecordId}/messages`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ message })
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        input.value = '';
+        const activeItem = document.querySelector('.advs-message-thread-item.active');
+        loadThread(activeRecordId, activeItem);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  }
+</script>

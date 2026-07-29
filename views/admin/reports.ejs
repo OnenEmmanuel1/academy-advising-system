@@ -1,0 +1,158 @@
+<%- include('../partials/head', { title: 'Academic Reports' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-admin', { activePage: 'reports' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-admin') %>
+    
+    <main class="advs-container">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h1 class="advs-h1">Academic Reports & Department Analytics</h1>
+          <p class="advs-p">Track student performance metrics, export clearance files for administrative records, and monitor staff workloads.</p>
+        </div>
+        <div class="d-flex gap-2">
+          <a href="/api/reports/export/at-risk" class="advs-btn advs-btn-outline">
+            <i class="fa-solid fa-file-csv"></i> Export At-Risk (CSV)
+          </a>
+          <a href="/api/reports/export/graduation" class="advs-btn advs-btn-outline">
+            <i class="fa-solid fa-file-csv"></i> Export Audits (CSV)
+          </a>
+        </div>
+      </div>
+
+      <!-- Overview Cards -->
+      <div class="advs-grid-3">
+        <!-- Card 1: Advising sessions -->
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Advising Sessions Volume</span>
+            <div class="advs-metric-value"><%= stats.totalSessions %></div>
+            <div class="advs-small text-muted mt-1">Pending: <%= stats.pendingSessions %> | Resolved: <%= stats.resolvedSessions %></div>
+          </div>
+          <div class="advs-metric-icon"><i class="fa-solid fa-comments"></i></div>
+        </div>
+
+        <!-- Card 2: Audit Rate -->
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Clearances Filed</span>
+            <div class="advs-metric-value"><%= stats.eligible %></div>
+            <div class="advs-small text-muted mt-1">Deficient: <%= stats.deficient %> | Review: <%= stats.pendingAudits %></div>
+          </div>
+          <div class="advs-metric-icon text-success"><i class="fa-solid fa-award"></i></div>
+        </div>
+
+        <!-- Card 3: At Risk -->
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">At-Risk Cohort (CGPA &lt; 2.0)</span>
+            <div class="advs-metric-value text-danger"><%= atRisk.length %></div>
+            <div class="advs-small text-muted mt-1">Requiring active advisor review</div>
+          </div>
+          <div class="advs-metric-icon text-danger"><i class="fa-solid fa-triangle-exclamation"></i></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <!-- Left: At-Risk Students List -->
+        <div class="col-lg-7">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">At-Risk Student Performance List (CGPA &lt; 2.00)</h2>
+              <i class="fa-solid fa-user-xmark text-danger"></i>
+            </div>
+
+            <div class="advs-table-container">
+              <table class="advs-table">
+                <thead>
+                  <tr>
+                    <th>Matric Number</th>
+                    <th>Student Name</th>
+                    <th>Level</th>
+                    <th>CGPA</th>
+                    <th>Standing</th>
+                    <th>Assigned Advisor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (atRisk.length === 0) { %>
+                    <tr>
+                      <td colspan="6" class="text-center text-muted">No students currently in the at-risk cohort.</td>
+                    </tr>
+                  <% } else { %>
+                    <% atRisk.forEach(student => { %>
+                      <tr>
+                        <td><strong><%= student.matric_number %></strong></td>
+                        <td><%= student.student_name %></td>
+                        <td><%= student.level %>L</td>
+                        <td class="text-danger fw-bold"><%= student.cgpa.toFixed(2) %></td>
+                        <td>
+                          <span class="advs-badge advs-badge-<%= student.academic_standing === 'probation' ? 'warning' : 'danger' %>">
+                            <%= student.academic_standing %>
+                          </span>
+                        </td>
+                        <td><%= student.advisor_name || 'None' %></td>
+                      </tr>
+                    <% }) %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Advisor Workload -->
+        <div class="col-lg-5">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">Advisor Advising Volume Workloads</h2>
+              <i class="fa-solid fa-users-line text-muted"></i>
+            </div>
+
+            <div class="advs-table-container">
+              <table class="advs-table">
+                <thead>
+                  <tr>
+                    <th>Advisor Staff</th>
+                    <th>Total Sessions</th>
+                    <th>Resolved</th>
+                    <th>Efficiency</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (advisorStats.length === 0) { %>
+                    <tr>
+                      <td colspan="4" class="text-center text-muted">No staff stats found.</td>
+                    </tr>
+                  <% } else { %>
+                    <% advisorStats.forEach(stat => { %>
+                      <% 
+                        const efficiency = stat.total_sessions > 0 
+                          ? Math.round((stat.resolved_sessions / stat.total_sessions) * 100)
+                          : 100;
+                      %>
+                      <tr>
+                        <td><strong><%= stat.advisor_name %></strong></td>
+                        <td><%= stat.total_sessions %> threads</td>
+                        <td><%= stat.resolved_sessions %> resolved</td>
+                        <td>
+                          <span class="advs-badge advs-badge-<%= efficiency > 75 ? 'success' : (efficiency > 40 ? 'warning' : 'danger') %>">
+                            <%= efficiency %>%
+                          </span>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>

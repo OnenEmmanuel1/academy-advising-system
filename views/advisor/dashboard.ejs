@@ -1,0 +1,142 @@
+<%- include('../partials/head', { title: 'Advisor Dashboard' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-advisor', { activePage: 'dashboard' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-advisor') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Academic Advisor Dashboard</h1>
+        <p class="advs-p">Monitor academic records, track credits and CGPAs, review graduation audits, and response to advising threads.</p>
+      </div>
+
+      <!-- Quick stats -->
+      <div class="advs-grid-3">
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Assigned Students</span>
+            <div class="advs-metric-value"><%= students.length %></div>
+          </div>
+          <div class="advs-metric-icon text-primary">
+            <i class="fa-solid fa-users-viewfinder fa-xl"></i>
+          </div>
+        </div>
+
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Pending Advising Threads</span>
+            <div class="advs-metric-value"><%= pendingRequestsCount %></div>
+          </div>
+          <div class="advs-metric-icon text-warning">
+            <i class="fa-solid fa-comments fa-xl"></i>
+          </div>
+        </div>
+
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Pending Graduation Audits</span>
+            <div class="advs-metric-value"><%= pendingAudits.length %></div>
+          </div>
+          <div class="advs-metric-icon text-danger">
+            <i class="fa-solid fa-file-circle-check fa-xl"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <!-- Main: Assigned Students List -->
+        <div class="col-lg-8">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">Assigned Students Roster</h2>
+              <i class="fa-solid fa-id-card-clip text-muted"></i>
+            </div>
+
+            <div class="advs-table-container">
+              <table class="advs-table">
+                <thead>
+                  <tr>
+                    <th>Matric Number</th>
+                    <th>Name</th>
+                    <th>Level</th>
+                    <th>CGPA</th>
+                    <th>Earned Credits</th>
+                    <th>Standing</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (students.length === 0) { %>
+                    <tr>
+                      <td colspan="7" class="text-center text-muted">No students assigned to your advisor account.</td>
+                    </tr>
+                  <% } else { %>
+                    <% students.forEach(student => { %>
+                      <tr>
+                        <td><strong><%= student.matric_number %></strong></td>
+                        <td><%= student.name %></td>
+                        <td><%= student.level %>L</td>
+                        <td>
+                          <span class="<%= student.cgpa < 2.0 ? 'text-danger fw-bold' : '' %>">
+                            <%= student.cgpa.toFixed(2) %>
+                          </span>
+                        </td>
+                        <td><%= student.total_credits_earned %> CU</td>
+                        <td>
+                          <span class="advs-badge advs-badge-<%= student.academic_standing === 'good' ? 'success' : (student.academic_standing === 'probation' ? 'warning' : 'danger') %>">
+                            <%= student.academic_standing %>
+                          </span>
+                        </td>
+                        <td>
+                          <a href="/advisor/student-profile/<%= student.id %>" class="advs-btn advs-btn-outline advs-btn-sm">
+                            <i class="fa-solid fa-user"></i> View Profile
+                          </a>
+                        </td>
+                      </tr>
+                    <% }) %>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Side: Pending Clearances -->
+        <div class="col-lg-4">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">Pending Clearances</h2>
+              <a href="/advisor/audit-review" class="advs-small">Review Queue</a>
+            </div>
+
+            <% if (pendingAudits.length === 0) { %>
+              <p class="advs-p text-muted py-3 text-center">No pending graduation audits awaiting clearance.</p>
+            <% } else { %>
+              <div class="d-flex flex-column gap-3">
+                <% pendingAudits.forEach(audit => { %>
+                  <div class="advs-profile-item" style="background-color: var(--advs-surface);">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                      <strong><%= audit.student_name %></strong>
+                      <span class="advs-badge advs-badge-warning"><%= audit.level %>L</span>
+                    </div>
+                    <div class="advs-small text-muted mb-2">Matric: <%= audit.matric_number %></div>
+                    <div class="d-flex justify-content-between align-items-center">
+                      <span class="advs-small">GPA: <strong><%= audit.cgpa_at_audit.toFixed(2) %></strong> | Credits: <strong><%= audit.total_credits_earned %> CU</strong></span>
+                      <a href="/advisor/audit-review" class="advs-btn advs-btn-primary advs-btn-sm py-1 font-size-xs">
+                        Review
+                      </a>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>

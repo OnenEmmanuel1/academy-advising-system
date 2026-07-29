@@ -1,0 +1,153 @@
+<%- include('../partials/head', { title: 'Admin Dashboard' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-admin', { activePage: 'dashboard' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-admin') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Department Administrator Panel</h1>
+        <p class="advs-p">Configure credit constraints, manage advisor-student rosters, maintain curriculum prerequisites, and monitor academic metrics.</p>
+      </div>
+
+      <!-- Quick Metrics Grid -->
+      <div class="advs-grid-3" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Enrolled Students</span>
+            <div class="advs-metric-value"><%= stats.students %></div>
+          </div>
+          <div class="advs-metric-icon text-primary"><i class="fa-solid fa-user-graduate fa-xl"></i></div>
+        </div>
+
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Staff Advisors</span>
+            <div class="advs-metric-value"><%= stats.advisors %></div>
+          </div>
+          <div class="advs-metric-icon text-success"><i class="fa-solid fa-user-tie fa-xl"></i></div>
+        </div>
+
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Curriculum Courses</span>
+            <div class="advs-metric-value"><%= stats.courses %></div>
+          </div>
+          <div class="advs-metric-icon text-info"><i class="fa-solid fa-book fa-xl"></i></div>
+        </div>
+
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Graduation Audits</span>
+            <div class="advs-metric-value">
+              <%= stats.audits %>
+              <% if (stats.pendingAudits > 0) { %>
+                <span class="advs-badge advs-badge-danger align-middle ms-1" style="font-size: 0.75rem;"><%= stats.pendingAudits %> review</span>
+              <% } %>
+            </div>
+          </div>
+          <div class="advs-metric-icon text-danger"><i class="fa-solid fa-award fa-xl"></i></div>
+        </div>
+      </div>
+
+      <div class="row">
+        <!-- Main: Welcome & Quick Links -->
+        <div class="col-lg-8">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">System Configurations & Management Shortcuts</h2>
+              <i class="fa-solid fa-gear text-muted"></i>
+            </div>
+            
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="advs-profile-item h-100 d-flex flex-column justify-content-between p-3" style="background-color: var(--advs-surface);">
+                  <div>
+                    <h3 class="advs-h4 mb-2"><i class="fa-solid fa-book-bookmark text-primary"></i> Curriculum & Prerequisites</h3>
+                    <p class="advs-small text-muted mb-3">Add or edit computer science courses, define levels, assign credit values, and build many-to-many prerequisite requirements.</p>
+                  </div>
+                  <a href="/admin/courses" class="advs-btn advs-btn-primary advs-btn-sm w-100">Manage Courses</a>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="advs-profile-item h-100 d-flex flex-column justify-content-between p-3" style="background-color: var(--advs-surface);">
+                  <div>
+                    <h3 class="advs-h4 mb-2"><i class="fa-solid fa-user-gear text-success"></i> Users & Roster Assignments</h3>
+                    <p class="advs-small text-muted mb-3">Create admin, advisor, or student accounts. Assign students to staff advisors for dedicated counselling sessions.</p>
+                  </div>
+                  <a href="/admin/users" class="advs-btn advs-btn-primary advs-btn-sm w-100">Manage Accounts</a>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="advs-profile-item h-100 d-flex flex-column justify-content-between p-3" style="background-color: var(--advs-surface);">
+                  <div>
+                    <h3 class="advs-h4 mb-2"><i class="fa-solid fa-sliders text-warning"></i> Rules & Academic Policies</h3>
+                    <p class="advs-small text-muted mb-3">Set minimum and maximum credits allowed for registration per semester, minimum graduation CGPA, and login lockout triggers.</p>
+                  </div>
+                  <a href="/admin/policies" class="advs-btn advs-btn-primary advs-btn-sm w-100">Edit Policies</a>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="advs-profile-item h-100 d-flex flex-column justify-content-between p-3" style="background-color: var(--advs-surface);">
+                  <div>
+                    <h3 class="advs-h4 mb-2"><i class="fa-solid fa-chart-pie text-danger"></i> Performance & At-Risk Reports</h3>
+                    <p class="advs-small text-muted mb-3">View department analytics, identify at-risk students with low CGPA, audit advising workloads, and download CSV reports.</p>
+                  </div>
+                  <a href="/admin/reports" class="advs-btn advs-btn-primary advs-btn-sm w-100">View Reports</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Active Semester Detail -->
+        <div class="col-lg-4">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">Academic Session Status</h2>
+              <i class="fa-solid fa-calendar-day text-muted"></i>
+            </div>
+
+            <% if (activeSemester) { %>
+              <div class="advs-alert advs-alert-success mb-3">
+                <i class="fa-solid fa-circle-check mt-0.5"></i>
+                <div>
+                  <strong>Active Session Running</strong><br>
+                  Academic Year: <%= activeSemester.academic_year %><br>
+                  Semester: <span class="text-capitalize"><%= activeSemester.semester %></span>
+                </div>
+              </div>
+              
+              <div class="advs-profile-item" style="background-color: var(--advs-surface);">
+                <div class="advs-profile-item-label">Student Course Registration</div>
+                <div class="mt-2">
+                  <% if (activeSemester.registration_open) { %>
+                    <span class="advs-badge advs-badge-success">Open & Active</span>
+                  <% } else { %>
+                    <span class="advs-badge advs-badge-danger">Closed</span>
+                  <% } %>
+                </div>
+              </div>
+            <% } else { %>
+              <div class="advs-alert advs-alert-danger mb-3">
+                <i class="fa-solid fa-circle-xmark mt-0.5"></i>
+                <div>
+                  <strong>No Active Academic Session!</strong><br>
+                  Students cannot register courses. Setup an active semester in the policy console.
+                </div>
+              </div>
+            <% } %>
+            
+            <a href="/admin/policies" class="advs-btn advs-btn-outline advs-btn-sm w-100 mt-3">
+              Configure Semesters
+            </a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>

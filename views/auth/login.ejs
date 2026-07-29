@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login | AdvisePro</title>
+  
+  <!-- Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Bootstrap 5 CDN -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/css/advs-main.css">
+  
+  <style>
+    body {
+      background-color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 1.5rem;
+    }
+    .advs-login-container {
+      width: 100%;
+      max-width: 420px;
+    }
+    .advs-login-card {
+      background-color: var(--advs-surface);
+      border: 1px solid var(--advs-border);
+      border-radius: var(--advs-radius-lg);
+      padding: 2.5rem 2rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="advs-login-container">
+  <div class="text-center mb-4">
+    <i class="fa-solid fa-graduation-cap text-primary mb-2" style="font-size: 3rem;"></i>
+    <h1 class="advs-h2">AdvisePro</h1>
+    <p class="advs-p text-muted">UNICROSS Academic Advising System</p>
+  </div>
+
+  <div class="advs-login-card">
+    <h2 class="advs-h3 mb-4 text-center">Account Sign In</h2>
+    
+    <div id="alertBox" class="advs-alert advs-alert-danger d-none">
+      <i class="fa-solid fa-triangle-exclamation mt-0.5"></i>
+      <span id="alertMessage"></span>
+    </div>
+
+    <form id="loginForm">
+      <div class="advs-form-group">
+        <label class="advs-label" for="email">Academic Email</label>
+        <input type="email" id="email" name="email" class="advs-input" required placeholder="e.g. name@unicross.edu.ng" value="admin@unicross.edu.ng">
+      </div>
+      
+      <div class="advs-form-group">
+        <div class="d-flex justify-between align-items-center mb-1">
+          <label class="advs-label mb-0" for="password">Password</label>
+        </div>
+        <input type="password" id="password" name="password" class="advs-input" required placeholder="••••••••" value="Password@1">
+      </div>
+
+      <div class="mt-4">
+        <button type="submit" class="advs-btn advs-btn-primary w-100 py-2.5">
+          <i class="fa-solid fa-sign-in-alt"></i> Sign In
+        </button>
+      </div>
+    </form>
+  </div>
+  
+  <div class="text-center mt-4">
+    <p class="advs-small">
+      Security Policy: Standard failed attempts lock account for 15 minutes.
+    </p>
+  </div>
+</div>
+
+<script>
+  document.getElementById('loginForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const email = document.getElementById('email').value;
+    const password = document.getElementById('password').value;
+    const alertBox = document.getElementById('alertBox');
+    const alertMessage = document.getElementById('alertMessage');
+    
+    alertBox.classList.add('d-none');
+    
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ email, password })
+      });
+      
+      const data = await response.json();
+      
+      if (data.success) {
+        window.location.href = data.redirectUrl;
+      } else {
+        alertMessage.textContent = data.message;
+        alertBox.classList.remove('d-none');
+      }
+    } catch (err) {
+      console.error(err);
+      alertMessage.textContent = 'A network error occurred. Please try again.';
+      alertBox.classList.remove('d-none');
+    }
+  });
+</script>
+
+</body>
+</html>

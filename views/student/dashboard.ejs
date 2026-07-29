@@ -1,0 +1,178 @@
+<%- include('../partials/head', { title: 'Student Dashboard' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-student', { activePage: 'dashboard' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-student') %>
+    
+    <main class="advs-container">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h1 class="advs-h1">Academic Dashboard</h1>
+          <p class="advs-p">Welcome back, <%= student.name %>. Track your progress, register courses, and clear requirements.</p>
+        </div>
+        <div>
+          <span class="text-muted advs-small">Matric: <strong><%= student.matric_number %></strong></span>
+        </div>
+      </div>
+      
+      <!-- Metrics Grid -->
+      <div class="advs-grid-3">
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Cumulative GPA</span>
+            <div class="advs-metric-value"><%= progress.cgpa %></div>
+          </div>
+          <div class="advs-metric-icon text-primary">
+            <i class="fa-solid fa-chart-line fa-xl"></i>
+          </div>
+        </div>
+        
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Earned Credits</span>
+            <div class="advs-metric-value"><%= progress.totalEarnedCredits %> / 120</div>
+          </div>
+          <div class="advs-metric-icon text-success">
+            <i class="fa-solid fa-graduation-cap fa-xl"></i>
+          </div>
+        </div>
+
+        <div class="advs-metric-card">
+          <div>
+            <span class="advs-metric-label">Standing & Level</span>
+            <div class="advs-metric-value">
+              <%= student.level %>L
+              <span class="advs-badge advs-badge-<%= student.academic_standing === 'good' ? 'success' : (student.academic_standing === 'probation' ? 'warning' : 'danger') %> align-middle ms-2">
+                <%= student.academic_standing %>
+              </span>
+            </div>
+          </div>
+          <div class="advs-metric-icon">
+            <i class="fa-solid fa-user-check fa-xl"></i>
+          </div>
+        </div>
+      </div>
+
+      <div class="advs-grid-2">
+        <!-- Profile Summary -->
+        <div class="advs-card">
+          <div class="advs-card-header">
+            <h2 class="advs-card-title">Academic Profile Details</h2>
+            <i class="fa-solid fa-id-card text-muted"></i>
+          </div>
+          
+          <div class="advs-profile-grid">
+            <div class="advs-profile-item">
+              <div class="advs-profile-item-label">Program</div>
+              <div class="advs-profile-item-value"><%= student.program %></div>
+            </div>
+            <div class="advs-profile-item">
+              <div class="advs-profile-item-label">Assigned Advisor</div>
+              <div class="advs-profile-item-value">
+                <%= student.advisor_name || 'No Advisor Assigned' %>
+              </div>
+              <% if (student.advisor_email) { %>
+                <span class="advs-small text-muted d-block mt-1"><%= student.advisor_email %></span>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <label class="advs-label">Degree Completion Progress</label>
+            <% const completionPercent = Math.min(100, Math.round((progress.totalEarnedCredits / 120) * 100)); %>
+            <div class="advs-progress-track">
+              <div class="advs-progress-fill" style="width: <%= completionPercent %>%;"></div>
+            </div>
+            <div class="d-flex justify-content-between mt-2">
+              <span class="advs-small text-muted"><%= completionPercent %>% complete</span>
+              <span class="advs-small text-muted">120 credit units required</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Registration Status Card -->
+        <div class="advs-card">
+          <div class="advs-card-header">
+            <h2 class="advs-card-title">Semester Enrollment Registration</h2>
+            <i class="fa-solid fa-pen-nib text-muted"></i>
+          </div>
+          
+          <% if (activeSemester && activeSemester.registration_open) { %>
+            <div class="advs-alert advs-alert-warning mb-4">
+              <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+              <div>
+                <strong>Registration Open!</strong><br>
+                The <%= activeSemester.semester %> semester of <%= activeSemester.academic_year %> is active. Select and validate your courses today.
+              </div>
+            </div>
+            <a href="/student/registration" class="advs-btn advs-btn-primary w-100 py-2.5">
+              <i class="fa-solid fa-right-to-bracket"></i> Register for Courses
+            </a>
+          <% } else { %>
+            <div class="advs-alert advs-alert-danger mb-4">
+              <i class="fa-solid fa-circle-xmark mt-0.5"></i>
+              <div>
+                <strong>Registration Closed</strong><br>
+                No course registration window is currently open for this semester.
+              </div>
+            </div>
+            <button class="advs-btn advs-btn-outline w-100 py-2.5" disabled>
+              <i class="fa-solid fa-lock"></i> Registration Locked
+            </button>
+          <% } %>
+        </div>
+      </div>
+
+      <!-- Recent Advising sessions -->
+      <div class="advs-card">
+        <div class="advs-card-header">
+          <h2 class="advs-card-title">Recent Advising Communications</h2>
+          <a href="/student/advising" class="advs-btn advs-btn-outline advs-btn-sm">
+            View All Request Threads <i class="fa-solid fa-chevron-right text-xs"></i>
+          </a>
+        </div>
+        
+        <% if (advisingSessions.length === 0) { %>
+          <p class="advs-p text-muted py-3 text-center">No advising sessions found. Create a new request in the advising tab.</p>
+        <% } else { %>
+          <div class="advs-table-container">
+            <table class="advs-table">
+              <thead>
+                <tr>
+                  <th>Topic</th>
+                  <th>Advisor Name</th>
+                  <th>Priority</th>
+                  <th>Status</th>
+                  <th>Created At</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% advisingSessions.forEach(session => { %>
+                  <tr>
+                    <td><%= session.request_topic %></td>
+                    <td><%= session.advisor_name %></td>
+                    <td>
+                      <span class="advs-badge advs-badge-<%= session.priority === 'urgent' || session.priority === 'high' ? 'danger' : (session.priority === 'normal' ? 'info' : 'neutral') %>">
+                        <%= session.priority %>
+                      </span>
+                    </td>
+                    <td>
+                      <span class="advs-badge advs-badge-<%= session.status === 'resolved' ? 'success' : (session.status === 'in_progress' ? 'warning' : 'neutral') %>">
+                        <%= session.status %>
+                      </span>
+                    </td>
+                    <td><%= new Date(session.created_at).toLocaleDateString() %></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </div>
+
+    </main>
+    <%- include('../partials/footer') %>
+  </div>
+</div>

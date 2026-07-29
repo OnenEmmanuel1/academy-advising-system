@@ -1,0 +1,41 @@
+<aside class="advs-sidebar">
+  <div class="advs-sidebar-brand">
+    <i class="fa-solid fa-graduation-cap"></i>
+    <span>AdvisePro</span>
+  </div>
+  <ul class="advs-sidebar-menu">
+    <li class="advs-sidebar-item <%= activePage === 'dashboard' ? 'active' : '' %>">
+      <a href="/student/dashboard">
+        <i class="fa-solid fa-chart-line"></i> Dashboard
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'courses' ? 'active' : '' %>">
+      <a href="/student/courses">
+        <i class="fa-solid fa-book-open"></i> Course Catalogue
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'registration' ? 'active' : '' %>">
+      <a href="/student/registration">
+        <i class="fa-solid fa-pen-to-square"></i> Semester Registration
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'history' ? 'active' : '' %>">
+      <a href="/student/history">
+        <i class="fa-solid fa-graduation-cap"></i> Academic History
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'advising' ? 'active' : '' %>">
+      <a href="/student/advising">
+        <i class="fa-solid fa-comments"></i> Advising Center
+      </a>
+    </li>
+    <li class="advs-sidebar-item <%= activePage === 'audit' ? 'active' : '' %>">
+      <a href="/student/audit">
+        <i class="fa-solid fa-file-invoice"></i> Graduation Audit
+      </a>
+    </li>
+  </ul>
+  <div class="advs-sidebar-footer text-center">
+    <span class="advs-small text-white-50">UNICROSS Computer Science</span>
+  </div>
+</aside>

@@ -1,0 +1,295 @@
+<%- include('../partials/head', { title: 'Manage Courses' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-admin', { activePage: 'courses' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-admin') %>
+    
+    <main class="advs-container">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h1 class="advs-h1">Course & Prerequisite Management</h1>
+          <p class="advs-p">Define curriculum modules, allocate credit weightings, set student level requirements, and bind prerequisite structures.</p>
+        </div>
+        <button onclick="openCourseModal()" class="advs-btn advs-btn-primary">
+          <i class="fa-solid fa-plus"></i> Add New Course
+        </button>
+      </div>
+
+      <div class="advs-card">
+        <div class="advs-card-header">
+          <h2 class="advs-card-title">Academic Modules</h2>
+          <i class="fa-solid fa-book-open text-muted"></i>
+        </div>
+
+        <div class="advs-table-container">
+          <table class="advs-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Title</th>
+                <th>Credits</th>
+                <th>Level</th>
+                <th>Semester</th>
+                <th>Classification</th>
+                <th>Prerequisites</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% courses.forEach(course => { %>
+                <tr>
+                  <td><strong><%= course.code %></strong></td>
+                  <td><%= course.title %></td>
+                  <td><%= course.credit_units %> CU</td>
+                  <td><%= course.level %>L</td>
+                  <td class="text-capitalize"><%= course.semester %></td>
+                  <td>
+                    <span class="advs-badge advs-badge-<%= course.is_core ? 'success' : 'neutral' %>">
+                      <%= course.is_core ? 'Core' : 'Elective' %>
+                    </span>
+                  </td>
+                  <td>
+                    <% if (course.prerequisites.length > 0) { %>
+                      <%= course.prerequisites.join(', ') %>
+                    <% } else { %>
+                      <span class="text-muted advs-small">None</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div class="d-flex gap-2">
+                      <button onclick="editCourse(<%= JSON.stringify(course) %>)" class="advs-btn advs-btn-outline advs-btn-sm py-1">
+                        <i class="fa-solid fa-edit"></i> Edit
+                      </button>
+                      <button onclick="deleteCourse(<%= course.id %>, '<%= course.code %>')" class="advs-btn advs-btn-danger advs-btn-sm py-1">
+                        <i class="fa-solid fa-trash"></i> Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<!-- Add/Edit Course Modal -->
+<div id="courseModal" class="advs-modal-backdrop">
+  <div class="advs-modal">
+    <div class="advs-modal-header">
+      <h3 id="modalTitle" class="advs-h3">Add New Course</h3>
+      <button onclick="closeCourseModal()" class="btn-close"></button>
+    </div>
+    <div class="advs-modal-body">
+      <div id="modalAlert" class="advs-alert advs-alert-danger d-none">
+        <span id="modalError">Please fill out all fields.</span>
+      </div>
+
+      <input type="hidden" id="courseId">
+
+      <div class="row">
+        <div class="col-md-6">
+          <div class="advs-form-group">
+            <label class="advs-label" for="courseCode">Course Code</label>
+            <input type="text" id="courseCode" class="advs-input" placeholder="e.g. CSC201" required>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="advs-form-group">
+            <label class="advs-label" for="courseTitle">Course Title</label>
+            <input type="text" id="courseTitle" class="advs-input" placeholder="e.g. Data Structures" required>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-4">
+          <div class="advs-form-group">
+            <label class="advs-label" for="courseCredits">Credit Units</label>
+            <input type="number" id="courseCredits" class="advs-input" min="1" max="10" value="3" required>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="advs-form-group">
+            <label class="advs-label" for="courseLevel">Offering Level</label>
+            <select id="courseLevel" class="advs-select">
+              <option value="100">100 Level</option>
+              <option value="200">200 Level</option>
+              <option value="300">300 Level</option>
+              <option value="400">400 Level</option>
+            </select>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="advs-form-group">
+            <label class="advs-label" for="courseSemester">Semester</label>
+            <select id="courseSemester" class="advs-select">
+              <option value="first">First Semester</option>
+              <option value="second">Second Semester</option>
+              <option value="both">Both Semesters</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label">Classification</label>
+        <div class="form-check form-switch mt-2">
+          <input class="form-check-input" type="checkbox" id="courseIsCore" checked>
+          <label class="form-check-label advs-small" for="courseIsCore">Compulsory Core Module (Failed core modules block graduation)</label>
+        </div>
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label" for="courseDescription">Course Description</label>
+        <textarea id="courseDescription" rows="3" class="advs-textarea" placeholder="Brief outline of course topics..."></textarea>
+      </div>
+
+      <div class="advs-form-group">
+        <label class="advs-label" for="coursePrereqs">Prerequisite Requirements (Select multiple)</label>
+        <select id="coursePrereqs" class="advs-select" multiple style="height: 120px;">
+          <% courses.forEach(c => { %>
+            <option value="<%= c.id %>"><%= c.code %> - <%= c.title %></option>
+          <% }) %>
+        </select>
+        <span class="advs-small text-muted mt-1 d-block">Hold Ctrl/Cmd to select multiple prerequisites.</span>
+      </div>
+    </div>
+    <div class="advs-modal-footer">
+      <button onclick="closeCourseModal()" class="advs-btn advs-btn-outline">Cancel</button>
+      <button onclick="submitCourse()" class="advs-btn advs-btn-primary">Save Course</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let isEditMode = false;
+
+  function openCourseModal() {
+    isEditMode = false;
+    document.getElementById('modalTitle').textContent = 'Add New Course';
+    document.getElementById('courseId').value = '';
+    document.getElementById('courseCode').value = '';
+    document.getElementById('courseTitle').value = '';
+    document.getElementById('courseCredits').value = '3';
+    document.getElementById('courseLevel').value = '100';
+    document.getElementById('courseSemester').value = 'first';
+    document.getElementById('courseIsCore').checked = true;
+    document.getElementById('courseDescription').value = '';
+    
+    // Clear select options selected
+    const prereqSelect = document.getElementById('coursePrereqs');
+    for (let option of prereqSelect.options) {
+      option.selected = false;
+    }
+
+    document.getElementById('courseModal').classList.add('show');
+  }
+
+  function closeCourseModal() {
+    document.getElementById('courseModal').classList.remove('show');
+  }
+
+  function editCourse(course) {
+    isEditMode = true;
+    document.getElementById('modalTitle').textContent = 'Edit Course - ' + course.code;
+    document.getElementById('courseId').value = course.id;
+    document.getElementById('courseCode').value = course.code;
+    document.getElementById('courseTitle').value = course.title;
+    document.getElementById('courseCredits').value = course.credit_units;
+    document.getElementById('courseLevel').value = course.level;
+    document.getElementById('courseSemester').value = course.semester;
+    document.getElementById('courseIsCore').checked = course.is_core;
+    document.getElementById('courseDescription').value = course.description || '';
+
+    // Mark active prerequisites
+    const prereqSelect = document.getElementById('coursePrereqs');
+    const existingPrereqs = course.prerequisite_ids || [];
+    
+    for (let option of prereqSelect.options) {
+      option.selected = existingPrereqs.includes(parseInt(option.value));
+      // Hide self from prerequisite choices to prevent self-dependency
+      if (parseInt(option.value) === course.id) {
+        option.style.display = 'none';
+      } else {
+        option.style.display = 'block';
+      }
+    }
+
+    document.getElementById('courseModal').classList.add('show');
+  }
+
+  async function submitCourse() {
+    const id = document.getElementById('courseId').value;
+    const code = document.getElementById('courseCode').value;
+    const title = document.getElementById('courseTitle').value;
+    const credit_units = document.getElementById('courseCredits').value;
+    const level = document.getElementById('courseLevel').value;
+    const semester = document.getElementById('courseSemester').value;
+    const is_core = document.getElementById('courseIsCore').checked;
+    const description = document.getElementById('courseDescription').value;
+
+    const prereqSelect = document.getElementById('coursePrereqs');
+    const prerequisite_ids = Array.from(prereqSelect.selectedOptions).map(opt => parseInt(opt.value));
+
+    const errorBox = document.getElementById('modalAlert');
+    const errorMsg = document.getElementById('modalError');
+    errorBox.classList.add('d-none');
+
+    if (!code || !title || !credit_units) {
+      errorMsg.textContent = 'Please fill out course code, title, and credit units.';
+      errorBox.classList.remove('d-none');
+      return;
+    }
+
+    const payload = { code, title, credit_units, level, semester, is_core, description, prerequisite_ids };
+    const url = isEditMode ? `/api/courses/${id}` : '/api/courses';
+    const method = isEditMode ? 'PUT' : 'POST';
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        errorMsg.textContent = data.message;
+        errorBox.classList.remove('d-none');
+      }
+    } catch (err) {
+      console.error(err);
+      errorMsg.textContent = 'Network communication error.';
+      errorBox.classList.remove('d-none');
+    }
+  }
+
+  async function deleteCourse(id, code) {
+    if (!confirm(`Are you sure you want to delete course ${code}? This cannot be undone.`)) return;
+
+    try {
+      const response = await fetch(`/api/courses/${id}`, {
+        method: 'DELETE'
+      });
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        alert(data.message);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Delete failed.');
+    }
+  }
+</script>

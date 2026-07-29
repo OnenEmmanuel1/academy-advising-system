@@ -1,0 +1,110 @@
+<%- include('../partials/head', { title: 'Academic History' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-student', { activePage: 'history' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-student') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Academic History</h1>
+        <p class="advs-p">Semester transcript breakdown, grade point evaluations, and overall credit summation.</p>
+      </div>
+
+      <div class="advs-card mb-4">
+        <div class="advs-card-header">
+          <h2 class="advs-card-title">Cumulative Progress Overview</h2>
+          <i class="fa-solid fa-chart-pie text-muted"></i>
+        </div>
+        <div class="advs-profile-grid">
+          <div class="advs-profile-item">
+            <div class="advs-profile-item-label">Cumulative GPA (CGPA)</div>
+            <div class="advs-metric-value text-primary mt-1"><%= progress.cgpa %></div>
+          </div>
+          <div class="advs-profile-item">
+            <div class="advs-profile-item-label">Total Earned Credits</div>
+            <div class="advs-metric-value text-success mt-1"><%= progress.totalEarnedCredits %></div>
+          </div>
+          <div class="advs-profile-item">
+            <div class="advs-profile-item-label">Academic Status</div>
+            <div class="advs-metric-value text-capitalize mt-1" style="font-size: 1.5rem;">
+              <%= progress.standing %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <% if (semesters.length === 0) { %>
+        <div class="advs-card text-center p-5">
+          <p class="advs-p text-muted">No academic enrollment history recorded yet.</p>
+        </div>
+      <% } else { %>
+        
+        <% semesters.forEach(sem => { %>
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <div>
+                <h3 class="advs-h3"><%= sem.academic_year %> - <%= sem.semester_name %> Semester</h3>
+                <span class="advs-small text-muted">Course breakdown and grade allocations.</span>
+              </div>
+              <div class="text-end">
+                <span class="advs-badge advs-badge-info">Semester GPA: <strong><%= sem.gpa %></strong></span>
+              </div>
+            </div>
+
+            <div class="advs-table-container">
+              <table class="advs-table">
+                <thead>
+                  <tr>
+                    <th>Course Code</th>
+                    <th>Course Title</th>
+                    <th>Credit Units</th>
+                    <th>Grade</th>
+                    <th>Grade Points</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% sem.courses.forEach(course => { %>
+                    <tr>
+                      <td><strong><%= course.code %></strong></td>
+                      <td><%= course.title %></td>
+                      <td><%= course.credit_units %> CU</td>
+                      <td>
+                        <% if (course.grade !== null) { %>
+                          <span class="fw-bold"><%= course.grade %></span>
+                        <% } else { %>
+                          <span class="text-muted italic">In Progress</span>
+                        <% } %>
+                      </td>
+                      <td>
+                        <% if (course.grade !== null) { %>
+                          <%= course.grade_point.toFixed(2) %>
+                        <% } else { %>
+                          -
+                        <% } %>
+                      </td>
+                      <td>
+                        <% if (course.status === 'completed') { %>
+                          <span class="advs-badge advs-badge-<%= course.grade === 'F' ? 'danger' : 'success' %>">
+                            <%= course.grade === 'F' ? 'Failed' : 'Completed' %>
+                          </span>
+                        <% } else { %>
+                          <span class="advs-badge advs-badge-warning">Enrolled</span>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% }) %>
+
+      <% } %>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>

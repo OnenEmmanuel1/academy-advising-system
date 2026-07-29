@@ -1,0 +1,166 @@
+<%- include('../partials/head', { title: 'Graduation Audit Portal' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-student', { activePage: 'audit' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-student') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Graduation Audit Portal</h1>
+        <p class="advs-p">Initiate or view graduation audits. The system cross-references credit counts, core curriculum completion, and minimum CGPA targets.</p>
+      </div>
+
+      <div class="row">
+        <!-- Left: Live Audit Evaluation -->
+        <div class="col-lg-7">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">Live Audit System Status</h2>
+              <i class="fa-solid fa-clipboard-check text-muted"></i>
+            </div>
+
+            <!-- Graduation Status Badge Banner -->
+            <% if (auditResults.isEligible) { %>
+              <div class="advs-alert advs-alert-success mb-4">
+                <i class="fa-solid fa-circle-check" style="font-size: 1.5rem;"></i>
+                <div>
+                  <strong>All Graduation Criteria Met!</strong><br>
+                  You are eligible for graduation clearance. Trigger a formal audit submission to routing to your advisor.
+                </div>
+              </div>
+            <% } else { %>
+              <div class="advs-alert advs-alert-warning mb-4">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 1.5rem;"></i>
+                <div>
+                  <strong>Deficiencies Outstanding</strong><br>
+                  You do not meet all graduation requirements yet. See details below.
+                </div>
+              </div>
+            <% } %>
+
+            <!-- Criteria Details -->
+            <div class="advs-profile-grid mt-0 mb-4" style="grid-template-columns: 1fr;">
+              <!-- 1. CGPA Target -->
+              <div class="advs-profile-item d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="advs-profile-item-label">CGPA Target (Min <%= auditResults.requiredCgpa.toFixed(2) %>)</div>
+                  <div class="advs-profile-item-value mt-1">Your CGPA: <strong><%= auditResults.cgpa.toFixed(2) %></strong></div>
+                </div>
+                <span class="advs-badge advs-badge-<%= auditResults.cgpa >= auditResults.requiredCgpa ? 'success' : 'danger' %>">
+                  <%= auditResults.cgpa >= auditResults.requiredCgpa ? 'Pass' : 'Deficient' %>
+                </span>
+              </div>
+
+              <!-- 2. Credits Target -->
+              <div class="advs-profile-item d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="advs-profile-item-label">Credit Units Target (Min <%= auditResults.requiredCredits %> CU)</div>
+                  <div class="advs-profile-item-value mt-1">Your Credits: <strong><%= auditResults.totalCredits %> CU</strong></div>
+                </div>
+                <span class="advs-badge advs-badge-<%= auditResults.totalCredits >= auditResults.requiredCredits ? 'success' : 'danger' %>">
+                  <%= auditResults.totalCredits >= auditResults.requiredCredits ? 'Pass' : (auditResults.requiredCredits - auditResults.totalCredits) + ' CU Short' %>
+                </span>
+              </div>
+
+              <!-- 3. Core Courses -->
+              <div class="advs-profile-item d-flex justify-content-between align-items-center">
+                <div>
+                  <div class="advs-profile-item-label">Compulsory Core Curriculum</div>
+                  <div class="advs-profile-item-value mt-1">
+                    <% if (auditResults.coreCoursesCompleted) { %>
+                      All compulsory core modules passed.
+                    <% } else { %>
+                      Missing core course code(s): <strong><%= auditResults.missingCoreCourses.join(', ') %></strong>
+                    <% } %>
+                  </div>
+                </div>
+                <span class="advs-badge advs-badge-<%= auditResults.coreCoursesCompleted ? 'success' : 'danger' %>">
+                  <%= auditResults.coreCoursesCompleted ? 'Pass' : 'Incomplete' %>
+                </span>
+              </div>
+            </div>
+
+            <button id="triggerAuditBtn" onclick="runGraduationAudit()" class="advs-btn advs-btn-primary w-100 py-3">
+              <i class="fa-solid fa-calculator"></i> Run & Log Graduation Audit
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Log History -->
+        <div class="col-lg-5">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">Institutional Record History</h2>
+              <i class="fa-solid fa-history text-muted"></i>
+            </div>
+
+            <% if (audits.length === 0) { %>
+              <p class="advs-p text-muted py-3 text-center">No audits logged for your account yet.</p>
+            <% } else { %>
+              <div class="d-flex flex-column gap-3">
+                <% audits.forEach(audit => { %>
+                  <div class="advs-profile-item" style="background-color: var(--advs-surface);">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                      <span class="advs-badge advs-badge-<%= audit.result === 'eligible' ? 'success' : (audit.result === 'pending_review' ? 'warning' : 'danger') %>">
+                        <%= audit.result === 'pending_review' ? 'Awaiting Clearance' : audit.result %>
+                      </span>
+                      <span class="advs-small text-muted"><%= new Date(audit.created_at).toLocaleDateString() %></span>
+                    </div>
+                    <div class="advs-small mb-1">
+                      CGPA at audit: <strong><%= audit.cgpa_at_audit.toFixed(2) %></strong> | Credits: <strong><%= audit.total_credits_earned %> CU</strong>
+                    </div>
+                    <% if (audit.deficiency_details && audit.result === 'deficient') { %>
+                      <div class="advs-small text-danger bg-light p-2 rounded border mt-2">
+                        Missing Core: <%= audit.deficiency_details.missing_core_courses ? audit.deficiency_details.missing_core_courses.join(', ') : 'None' %><br>
+                        Credits shortfall: <%= audit.deficiency_details.credits_shortfall || 0 %> CU
+                      </div>
+                    <% } %>
+                    <% if (audit.notes) { %>
+                      <div class="advs-small text-muted mt-2 border-top pt-2">
+                        <strong>Advisor Notes:</strong> <%= audit.notes %>
+                      </div>
+                    <% } %>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<script>
+  async function runGraduationAudit() {
+    const btn = document.getElementById('triggerAuditBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Processing Audit...';
+
+    try {
+      const response = await fetch('/api/audit/trigger', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      });
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        alert(data.message);
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-calculator"></i> Run & Log Graduation Audit';
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Failed to connect to graduation audit server.');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-calculator"></i> Run & Log Graduation Audit';
+    }
+  }
+</script>

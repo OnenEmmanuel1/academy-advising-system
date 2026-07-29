@@ -1,0 +1,173 @@
+<%- include('../partials/head', { title: 'Academic Policies' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-admin', { activePage: 'policies' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-admin') %>
+    
+    <main class="advs-container">
+      <div class="mb-4">
+        <h1 class="advs-h1">Academic Policies & Semester Configs</h1>
+        <p class="advs-p">Adjust degree constraints, grade lockout timers, credit unit limits, and toggle registration windows.</p>
+      </div>
+
+      <div class="row">
+        <!-- Left: Global System Policies -->
+        <div class="col-lg-7">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">Departmental Academic Policy Settings</h2>
+              <i class="fa-solid fa-sliders text-muted"></i>
+            </div>
+
+            <div id="policyAlert" class="advs-alert advs-alert-success d-none">
+              <span id="policyMsg">Policies saved successfully.</span>
+            </div>
+
+            <form id="policiesForm" onsubmit="savePolicies(event)">
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="advs-form-group">
+                    <label class="advs-label" for="PROGRAM_TOTAL_CREDITS">Required Graduation Credits (CU)</label>
+                    <input type="number" id="PROGRAM_TOTAL_CREDITS" class="advs-input" required value="<%= policies.find(p => p.policy_key === 'PROGRAM_TOTAL_CREDITS')?.policy_value || 120 %>">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="advs-form-group">
+                    <label class="advs-label" for="CGPA_GRADUATION_THRESHOLD">Graduation CGPA Target</label>
+                    <input type="number" step="0.01" min="0.00" max="4.00" id="CGPA_GRADUATION_THRESHOLD" class="advs-input" required value="<%= policies.find(p => p.policy_key === 'CGPA_GRADUATION_THRESHOLD')?.policy_value || '1.00' %>">
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="advs-form-group">
+                    <label class="advs-label" for="SEMESTER_MIN_CREDITS">Min Credits Per Semester</label>
+                    <input type="number" id="SEMESTER_MIN_CREDITS" class="advs-input" required value="<%= policies.find(p => p.policy_key === 'SEMESTER_MIN_CREDITS')?.policy_value || 9 %>">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="advs-form-group">
+                    <label class="advs-label" for="SEMESTER_MAX_CREDITS">Max Credits Per Semester</label>
+                    <input type="number" id="SEMESTER_MAX_CREDITS" class="advs-input" required value="<%= policies.find(p => p.policy_key === 'SEMESTER_MAX_CREDITS')?.policy_value || 24 %>">
+                  </div>
+                </div>
+              </div>
+
+              <div class="row">
+                <div class="col-md-6">
+                  <div class="advs-form-group">
+                    <label class="advs-label" for="LOGIN_LOCKOUT_ATTEMPTS">Failed Login Attempts Lockout</label>
+                    <input type="number" id="LOGIN_LOCKOUT_ATTEMPTS" class="advs-input" required value="<%= policies.find(p => p.policy_key === 'LOGIN_LOCKOUT_ATTEMPTS')?.policy_value || 5 %>">
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="advs-form-group">
+                    <label class="advs-label" for="LOGIN_LOCKOUT_DURATION_MINUTES">Lockout Cooldown (Minutes)</label>
+                    <input type="number" id="LOGIN_LOCKOUT_DURATION_MINUTES" class="advs-input" required value="<%= policies.find(p => p.policy_key === 'LOGIN_LOCKOUT_DURATION_MINUTES')?.policy_value || 15 %>">
+                  </div>
+                </div>
+              </div>
+
+              <div class="advs-form-group">
+                <label class="advs-label" for="CORE_COURSES_REQUIRED">Required Core Course Codes (Comma-separated)</label>
+                <input type="text" id="CORE_COURSES_REQUIRED" class="advs-input" required value="<%= policies.find(p => p.policy_key === 'CORE_COURSES_REQUIRED')?.policy_value || '' %>" placeholder="e.g. CSC101,CSC102,CSC201">
+                <span class="advs-small text-muted mt-1 d-block">These modules must be completed and passed for the audit engine to approve graduation eligibility.</span>
+              </div>
+
+              <button type="submit" class="advs-btn advs-btn-primary w-100 py-2.5 mt-3">
+                <i class="fa-solid fa-save"></i> Save Departmental Rules
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right: Semesters control -->
+        <div class="col-lg-5">
+          <div class="advs-card">
+            <div class="advs-card-header">
+              <h2 class="advs-card-title">Academic Semester Windows</h2>
+              <i class="fa-solid fa-calendar text-muted"></i>
+            </div>
+            
+            <div class="d-flex flex-column gap-3">
+              <% semesters.forEach(sem => { %>
+                <div class="advs-profile-item" style="background-color: var(--advs-surface);">
+                  <div class="d-flex justify-content-between align-items-center mb-1">
+                    <strong><%= sem.academic_year %> - <span class="text-capitalize"><%= sem.semester %> Semester</span></strong>
+                    <span class="advs-badge advs-badge-<%= sem.is_active ? 'success' : 'neutral' %>">
+                      <%= sem.is_active ? 'Active Session' : 'Inactive' %>
+                    </span>
+                  </div>
+                  <div class="advs-small text-muted mb-2">Starts: <%= sem.start_date %> | Ends: <%= sem.end_date %></div>
+                  <div class="d-flex justify-content-between align-items-center border-top pt-2">
+                    <span class="advs-small">Registration: 
+                      <strong class="<%= sem.registration_open ? 'text-success' : 'text-danger' %>">
+                        <%= sem.registration_open ? 'Open' : 'Closed' %>
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<script>
+  async function savePolicies(e) {
+    e.preventDefault();
+    const btn = e.target.querySelector('button[type="submit"]');
+    const alertBox = document.getElementById('policyAlert');
+    const alertMsg = document.getElementById('policyMsg');
+    
+    alertBox.classList.add('d-none');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+
+    const policies = {
+      PROGRAM_TOTAL_CREDITS: document.getElementById('PROGRAM_TOTAL_CREDITS').value,
+      CGPA_GRADUATION_THRESHOLD: document.getElementById('CGPA_GRADUATION_THRESHOLD').value,
+      SEMESTER_MIN_CREDITS: document.getElementById('SEMESTER_MIN_CREDITS').value,
+      SEMESTER_MAX_CREDITS: document.getElementById('SEMESTER_MAX_CREDITS').value,
+      LOGIN_LOCKOUT_ATTEMPTS: document.getElementById('LOGIN_LOCKOUT_ATTEMPTS').value,
+      LOGIN_LOCKOUT_DURATION_MINUTES: document.getElementById('LOGIN_LOCKOUT_DURATION_MINUTES').value,
+      CORE_COURSES_REQUIRED: document.getElementById('CORE_COURSES_REQUIRED').value
+    };
+
+    try {
+      const response = await fetch('/api/policies/update', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ policies })
+      });
+      const data = await response.json();
+      if (data.success) {
+        alertBox.className = 'advs-alert advs-alert-success';
+        alertMsg.textContent = 'Academic policies saved successfully.';
+        alertBox.classList.remove('d-none');
+      } else {
+        alertBox.className = 'advs-alert advs-alert-danger';
+        alertMsg.textContent = data.message;
+        alertBox.classList.remove('d-none');
+      }
+    } catch (err) {
+      console.error(err);
+      alertBox.className = 'advs-alert advs-alert-danger';
+      alertMsg.textContent = 'Server response timeout.';
+      alertBox.classList.remove('d-none');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fa-solid fa-save"></i> Save Departmental Rules';
+    }
+  }
+</script>

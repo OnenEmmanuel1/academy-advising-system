@@ -1,0 +1,12 @@
+<header class="advs-navbar">
+  <div>
+    <span class="advs-h4"><%= user.name %></span>
+    <span class="advs-badge advs-badge-danger ms-2">Administrator</span>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <span class="advs-small text-muted"><%= user.email %></span>
+    <a href="/logout" class="advs-btn advs-btn-outline advs-btn-sm text-danger border-danger">
+      <i class="fa-solid fa-sign-out-alt"></i> Logout
+    </a>
+  </div>
+</header>

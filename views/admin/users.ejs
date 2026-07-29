@@ -1,0 +1,347 @@
+<%- include('../partials/head', { title: 'Manage Users' }) %>
+
+<div class="advs-app-wrapper">
+  <%- include('../partials/sidebar-admin', { activePage: 'users' }) %>
+  
+  <div class="advs-main-content">
+    <%- include('../partials/navbar-admin') %>
+    
+    <main class="advs-container">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h1 class="advs-h1">Academic & User Account Management</h1>
+          <p class="advs-p">Register administrators, teaching advisors, or students. Manage advisor assignments and clear account locks.</p>
+        </div>
+        <button onclick="openUserModal()" class="advs-btn advs-btn-primary">
+          <i class="fa-solid fa-user-plus"></i> Add User Account
+        </button>
+      </div>
+
+      <div class="advs-card">
+        <div class="advs-card-header">
+          <h2 class="advs-card-title">Registered Accounts</h2>
+          <i class="fa-solid fa-users text-muted"></i>
+        </div>
+
+        <div class="advs-table-container">
+          <table class="advs-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th>Matric / Roster</th>
+                <th>Stats</th>
+                <th>Security Lock</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% users.forEach(u => { %>
+                <tr>
+                  <td><strong><%= u.name %></strong></td>
+                  <td><%= u.email %></td>
+                  <td class="text-capitalize">
+                    <span class="advs-badge advs-badge-<%= u.role === 'admin' ? 'danger' : (u.role === 'advisor' ? 'success' : 'info') %>">
+                      <%= u.role %>
+                    </span>
+                  </td>
+                  <td>
+                    <% if (u.role === 'student') { %>
+                      <strong><%= u.matric_number %></strong><br>
+                      <span class="advs-small text-muted"><%= u.level %>L | <%= u.program %></span>
+                    <% } else { %>
+                      -
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (u.role === 'student') { %>
+                      <span class="advs-small">CGPA: <strong><%= u.cgpa.toFixed(2) %></strong> | <%= u.total_credits_earned %> CU</span>
+                    <% } else if (u.role === 'advisor') { %>
+                      <span class="advs-small text-muted">Teaching Faculty Staff</span>
+                    <% } else { %>
+                      <span class="advs-small text-muted">System Admin</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <% if (u.locked_until && new Date(u.locked_until) > new Date()) { %>
+                      <span class="advs-badge advs-badge-danger">
+                        Locked until <%= new Date(u.locked_until).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) %>
+                      </span>
+                    <% } else { %>
+                      <span class="advs-badge advs-badge-success">Active</span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <div class="d-flex gap-2">
+                      <button onclick="editUser(<%= JSON.stringify(u) %>)" class="advs-btn advs-btn-outline advs-btn-sm py-1">
+                        <i class="fa-solid fa-user-pen"></i> Edit
+                      </button>
+                      <button onclick="deleteUser(<%= u.id %>, '<%= u.name %>')" class="advs-btn advs-btn-danger advs-btn-sm py-1">
+                        <i class="fa-solid fa-user-minus"></i> Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+
+    <%- include('../partials/footer') %>
+  </div>
+</div>
+
+<!-- Add/Edit User Modal -->
+<div id="userModal" class="advs-modal-backdrop">
+  <div class="advs-modal">
+    <div class="advs-modal-header">
+      <h3 id="modalTitle" class="advs-h3">Add User Account</h3>
+      <button onclick="closeUserModal()" class="btn-close"></button>
+    </div>
+    <div class="advs-modal-body">
+      <div id="modalAlert" class="advs-alert advs-alert-danger d-none">
+        <span id="modalError">Please fill out all required fields.</span>
+      </div>
+
+      <input type="hidden" id="userId">
+
+      <div class="row">
+        <div class="col-md-6">
+          <div class="advs-form-group">
+            <label class="advs-label" for="userName">Full Name</label>
+            <input type="text" id="userName" class="advs-input" placeholder="e.g. John Doe" required>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="advs-form-group">
+            <label class="advs-label" for="userEmail">Academic Email</label>
+            <input type="email" id="userEmail" class="advs-input" placeholder="e.g. jdoe@unicross.edu.ng" required>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-md-6">
+          <div class="advs-form-group">
+            <label class="advs-label" for="userPassword">Password</label>
+            <input type="password" id="userPassword" class="advs-input" placeholder="Enter password (leave blank if editing)">
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="advs-form-group">
+            <label class="advs-label" for="userRole">Account Role</label>
+            <select id="userRole" class="advs-select" onchange="toggleStudentFields(this.value)">
+              <option value="student" selected>Student</option>
+              <option value="advisor">Academic Advisor</option>
+              <option value="admin">Administrator</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Fields -->
+      <div id="studentFields">
+        <hr class="my-3">
+        <h4 class="advs-h4 mb-3">Student Demographics</h4>
+        
+        <div class="row">
+          <div class="col-md-6">
+            <div class="advs-form-group">
+              <label class="advs-label" for="studentMatric">Matric Number</label>
+              <input type="text" id="studentMatric" class="advs-input" placeholder="e.g. UNICROSS/CS/2024/023">
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="advs-form-group">
+              <label class="advs-label" for="studentProgram">Academic Program</label>
+              <input type="text" id="studentProgram" class="advs-input" value="B.Sc. Computer Science">
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="col-md-6">
+            <div class="advs-form-group">
+              <label class="advs-label" for="studentLevel">Current Level</label>
+              <select id="studentLevel" class="advs-select">
+                <option value="100">100 Level</option>
+                <option value="200">200 Level</option>
+                <option value="300">300 Level</option>
+                <option value="400">400 Level</option>
+              </select>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="advs-form-group">
+              <label class="advs-label" for="studentAdvisor">Assigned Advisor</label>
+              <select id="studentAdvisor" class="advs-select">
+                <option value="">-- Select Teaching Advisor --</option>
+                <% advisors.forEach(adv => { %>
+                  <option value="<%= adv.id %>"><%= adv.name %></option>
+                <% }) %>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lockout reset (visible when editing only) -->
+      <div id="lockoutFields" class="d-none mt-3 border-top pt-2">
+        <div class="form-check form-switch mt-2">
+          <input class="form-check-input" type="checkbox" id="resetLockout">
+          <label class="form-check-label advs-small text-danger fw-bold" for="resetLockout">Reset failed attempts & unlock user login</label>
+        </div>
+      </div>
+
+    </div>
+    <div class="advs-modal-footer">
+      <button onclick="closeUserModal()" class="advs-btn advs-btn-outline">Cancel</button>
+      <button onclick="submitUser()" class="advs-btn advs-btn-primary">Save Account</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let isEditMode = false;
+
+  function toggleStudentFields(role) {
+    const fields = document.getElementById('studentFields');
+    if (role === 'student') {
+      fields.style.display = 'block';
+    } else {
+      fields.style.display = 'none';
+    }
+  }
+
+  function openUserModal() {
+    isEditMode = false;
+    document.getElementById('modalTitle').textContent = 'Add User Account';
+    document.getElementById('userId').value = '';
+    document.getElementById('userName').value = '';
+    document.getElementById('userEmail').value = '';
+    document.getElementById('userPassword').value = '';
+    document.getElementById('userPassword').placeholder = 'Enter password';
+    document.getElementById('userRole').value = 'student';
+    document.getElementById('userRole').disabled = false;
+    document.getElementById('studentMatric').value = '';
+    document.getElementById('studentProgram').value = 'B.Sc. Computer Science';
+    document.getElementById('studentLevel').value = '100';
+    document.getElementById('studentAdvisor').value = '';
+    
+    document.getElementById('lockoutFields').classList.add('d-none');
+    document.getElementById('resetLockout').checked = false;
+
+    toggleStudentFields('student');
+    document.getElementById('userModal').classList.add('show');
+  }
+
+  function closeUserModal() {
+    document.getElementById('userModal').classList.remove('show');
+  }
+
+  function editUser(user) {
+    isEditMode = true;
+    document.getElementById('modalTitle').textContent = 'Edit Account - ' + user.name;
+    document.getElementById('userId').value = user.id;
+    document.getElementById('userName').value = user.name;
+    document.getElementById('userEmail').value = user.email;
+    document.getElementById('userPassword').value = '';
+    document.getElementById('userPassword').placeholder = 'Leave blank to keep password';
+    document.getElementById('userRole').value = user.role;
+    document.getElementById('userRole').disabled = false; // allow role toggle with care
+
+    if (user.role === 'student') {
+      document.getElementById('studentMatric').value = user.matric_number || '';
+      document.getElementById('studentProgram').value = user.program || 'B.Sc. Computer Science';
+      document.getElementById('studentLevel').value = user.level || '100';
+      document.getElementById('studentAdvisor').value = user.advisor_id || '';
+    } else {
+      document.getElementById('studentMatric').value = '';
+      document.getElementById('studentAdvisor').value = '';
+    }
+
+    // Lockout reset checkbox toggle
+    document.getElementById('lockoutFields').classList.remove('d-none');
+    document.getElementById('resetLockout').checked = false;
+
+    toggleStudentFields(user.role);
+    document.getElementById('userModal').classList.add('show');
+  }
+
+  async function submitUser() {
+    const id = document.getElementById('userId').value;
+    const name = document.getElementById('userName').value;
+    const email = document.getElementById('userEmail').value;
+    const password = document.getElementById('userPassword').value;
+    const role = document.getElementById('userRole').value;
+
+    const matric_number = document.getElementById('studentMatric').value;
+    const program = document.getElementById('studentProgram').value;
+    const level = document.getElementById('studentLevel').value;
+    const advisor_id = document.getElementById('studentAdvisor').value;
+    const reset_lockout = document.getElementById('resetLockout').checked;
+
+    const errorBox = document.getElementById('modalAlert');
+    const errorMsg = document.getElementById('modalError');
+    errorBox.classList.add('d-none');
+
+    if (!name || !email) {
+      errorMsg.textContent = 'Please fill out name and academic email.';
+      errorBox.classList.remove('d-none');
+      return;
+    }
+
+    if (!isEditMode && !password) {
+      errorMsg.textContent = 'Please enter a password for new users.';
+      errorBox.classList.remove('d-none');
+      return;
+    }
+
+    const payload = { name, email, password, role, matric_number, program, level, advisor_id, reset_lockout };
+    const url = isEditMode ? `/api/users/${id}` : '/api/users';
+    const method = isEditMode ? 'PUT' : 'POST';
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(payload)
+      });
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        errorMsg.textContent = data.message;
+        errorBox.classList.remove('d-none');
+      }
+    } catch (err) {
+      console.error(err);
+      errorMsg.textContent = 'Network communication error.';
+      errorBox.classList.remove('d-none');
+    }
+  }
+
+  async function deleteUser(id, name) {
+    if (!confirm(`Are you sure you want to delete user ${name}? This will cascade delete student enrollments and records.`)) return;
+
+    try {
+      const response = await fetch(`/api/users/${id}`, {
+        method: 'DELETE'
+      });
+      const data = await response.json();
+      if (data.success) {
+        window.location.reload();
+      } else {
+        alert(data.message);
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Delete failed.');
+    }
+  }
+</script>
